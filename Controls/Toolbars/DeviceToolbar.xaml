@@ -1,0 +1,195 @@
+<UserControl x:Class="Carbon.Controls.Toolbars.DeviceToolbar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+
+    <UserControl.Resources>
+
+        <Style x:Key="DeviceLabel"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource LabelText}">
+
+            <Setter Property="Margin" Value="0,0,0,6"/>
+
+        </Style>
+
+        <Style x:Key="DeviceIcon" TargetType="md:PackIcon">
+
+            <Setter Property="Width" Value="17"/>
+            <Setter Property="Height" Value="17"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="16,12">
+
+        <Grid>
+
+            <Grid.ColumnDefinitions>
+
+                <!-- Recording device -->
+                <ColumnDefinition Width="2*"/>
+
+                <ColumnDefinition Width="12"/>
+
+                <!-- Playback device -->
+                <ColumnDefinition Width="2*"/>
+
+                <ColumnDefinition Width="12"/>
+
+                <!-- Channels -->
+                <ColumnDefinition Width="110"/>
+
+                <ColumnDefinition Width="12"/>
+
+                <!-- Sample rate -->
+                <ColumnDefinition Width="125"/>
+
+                <ColumnDefinition Width="12"/>
+
+                <!-- Bit depth -->
+                <ColumnDefinition Width="120"/>
+
+                <ColumnDefinition Width="12"/>
+
+                <!-- Refresh -->
+                <ColumnDefinition Width="40"/>
+
+            </Grid.ColumnDefinitions>
+
+            <!-- Recording device -->
+
+            <StackPanel Grid.Column="0">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <md:PackIcon Kind="Microphone"
+                                 Style="{StaticResource DeviceIcon}"/>
+
+                    <TextBlock Text="RECORDING DEVICE"
+                               Style="{StaticResource DeviceLabel}"/>
+
+                </StackPanel>
+
+                <ComboBox SelectedIndex="0"
+                          ToolTip="Select recording device">
+
+                    <ComboBoxItem Content="Stereo Mix (Realtek Audio)"/>
+                    <ComboBoxItem Content="Speakers (Loopback)"/>
+                    <ComboBoxItem Content="Microphone"/>
+                    <ComboBoxItem Content="USB Audio Device"/>
+                    <ComboBoxItem Content="Line In"/>
+
+                </ComboBox>
+
+            </StackPanel>
+
+            <!-- Playback device -->
+
+            <StackPanel Grid.Column="2">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <md:PackIcon Kind="Headphones"
+                                 Style="{StaticResource DeviceIcon}"/>
+
+                    <TextBlock Text="PLAYBACK DEVICE"
+                               Style="{StaticResource DeviceLabel}"/>
+
+                </StackPanel>
+
+                <ComboBox SelectedIndex="0"
+                          ToolTip="Select playback device">
+
+                    <ComboBoxItem Content="Speakers (Realtek Audio)"/>
+                    <ComboBoxItem Content="Headphones"/>
+                    <ComboBoxItem Content="USB Audio Device"/>
+
+                </ComboBox>
+
+            </StackPanel>
+
+            <!-- Recording channels -->
+
+            <StackPanel Grid.Column="4">
+
+                <TextBlock Text="CHANNELS"
+                           Height="17"
+                           Style="{StaticResource DeviceLabel}"/>
+
+                <ComboBox SelectedIndex="1"
+                          ToolTip="Recording channels">
+
+                    <ComboBoxItem Content="Mono"/>
+                    <ComboBoxItem Content="Stereo"/>
+
+                </ComboBox>
+
+            </StackPanel>
+
+            <!-- Sample rate -->
+
+            <StackPanel Grid.Column="6">
+
+                <TextBlock Text="SAMPLE RATE"
+                           Height="17"
+                           Style="{StaticResource DeviceLabel}"/>
+
+                <ComboBox SelectedIndex="1"
+                          ToolTip="Recording sample rate">
+
+                    <ComboBoxItem Content="44,100 Hz"/>
+                    <ComboBoxItem Content="48,000 Hz"/>
+                    <ComboBoxItem Content="88,200 Hz"/>
+                    <ComboBoxItem Content="96,000 Hz"/>
+                    <ComboBoxItem Content="192,000 Hz"/>
+
+                </ComboBox>
+
+            </StackPanel>
+
+            <!-- Bit depth -->
+
+            <StackPanel Grid.Column="8">
+
+                <TextBlock Text="BIT DEPTH"
+                           Height="17"
+                           Style="{StaticResource DeviceLabel}"/>
+
+                <ComboBox SelectedIndex="1"
+                          ToolTip="Recording bit depth">
+
+                    <ComboBoxItem Content="16-bit"/>
+                    <ComboBoxItem Content="24-bit"/>
+                    <ComboBoxItem Content="32-bit Float"/>
+
+                </ComboBox>
+
+            </StackPanel>
+
+            <!-- Refresh devices -->
+
+            <Button Grid.Column="10"
+                    Style="{StaticResource IconButton}"
+                    ToolTip="Refresh audio devices"
+                    VerticalAlignment="Bottom"
+                    IsEnabled="False">
+
+                <md:PackIcon Kind="Refresh"
+                             Width="21"
+                             Height="21"/>
+
+            </Button>
+
+        </Grid>
+
+    </Border>
+
+</UserControl>

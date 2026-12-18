@@ -1,0 +1,205 @@
+<UserControl x:Class="Carbon.Controls.Toolbars.EditingToolbar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+
+    <UserControl.Resources>
+
+        <!-- Editing buttons -->
+
+        <Style x:Key="EditButton"
+               TargetType="Button"
+               BasedOn="{StaticResource IconButton}">
+
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Margin" Value="1,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+
+            <Style.Triggers>
+
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ButtonHoverBrush}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+        <!-- Default editing icon size -->
+
+        <Style TargetType="md:PackIcon">
+
+            <Setter Property="Width" Value="19"/>
+            <Setter Property="Height" Value="19"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+
+        </Style>
+
+        <!-- Vertical divider -->
+
+        <Style x:Key="ToolbarDivider" TargetType="Border">
+
+            <Setter Property="Width" Value="1"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Margin" Value="8,0"/>
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource DividerBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,5">
+
+        <Grid>
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Editing controls -->
+
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+
+                <!-- History -->
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Undo (Ctrl+Z)">
+
+                    <md:PackIcon Kind="Undo"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Redo (Ctrl+Y)">
+
+                    <md:PackIcon Kind="Redo"/>
+
+                </Button>
+
+                <Border Style="{StaticResource ToolbarDivider}"/>
+
+                <!-- Clipboard -->
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Cut (Ctrl+X)">
+
+                    <md:PackIcon Kind="ContentCut"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Copy (Ctrl+C)">
+
+                    <md:PackIcon Kind="ContentCopy"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Paste (Ctrl+V)">
+
+                    <md:PackIcon Kind="ContentPaste"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Delete (Del)">
+
+                    <md:PackIcon Kind="DeleteOutline"/>
+
+                </Button>
+
+                <Border Style="{StaticResource ToolbarDivider}"/>
+
+                <!-- Selection -->
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Select All (Ctrl+A)">
+
+                    <md:PackIcon Kind="SelectAll"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Trim to Selection (Ctrl+T)">
+
+                    <md:PackIcon Kind="Crop"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Silence Selection">
+
+                    <md:PackIcon Kind="VolumeOff"/>
+
+                </Button>
+
+                <Border Style="{StaticResource ToolbarDivider}"/>
+
+                <!-- Audio processing -->
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Amplify or Attenuate">
+
+                    <md:PackIcon Kind="VolumeHigh"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Normalise Audio">
+
+                    <md:PackIcon Kind="Equalizer"/>
+
+                </Button>
+
+            </StackPanel>
+
+            <!-- Zoom controls -->
+
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Zoom Out">
+
+                    <md:PackIcon Kind="MagnifyMinus"/>
+
+                </Button>
+
+                <TextBlock Text="100%"
+                           Style="{StaticResource MeasurementText}"
+                           TextAlignment="Center"
+                           Width="54"/>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Zoom In">
+
+                    <md:PackIcon Kind="MagnifyPlus"/>
+
+                </Button>
+
+                <Border Style="{StaticResource ToolbarDivider}"/>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Fit Audio to Window">
+
+                    <md:PackIcon Kind="FitToScreenOutline"/>
+
+                </Button>
+
+            </StackPanel>
+
+        </Grid>
+
+    </Border>
+
+</UserControl>

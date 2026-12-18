@@ -48,6 +48,14 @@
 
         <toolbars:TransportToolbar Grid.Row="1"/>
 
+        <!-- Editing toolbar -->
+
+        <toolbars:EditingToolbar Grid.Row="2"/>
+
+        <!-- Device toolbar -->
+
+        <toolbars:DeviceToolbar Grid.Row="3"/>
+
         <!-- Temporary workspace -->
 
         <Border Grid.Row="4"
