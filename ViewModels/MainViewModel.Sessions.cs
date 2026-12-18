@@ -17,6 +17,8 @@ public partial class MainViewModel
 
     public IReadOnlyList<string> SessionLoadErrors => sessionStorage.LoadErrors;
 
+    public IReadOnlyList<RecoveryResult> RecoveryResults => sessionManager.RecoveryResults;
+
     // Initialisation
 
     public MainViewModel()
@@ -52,6 +54,9 @@ public partial class MainViewModel
         ActiveSession.CurrentPosition = CurrentPosition;
         ActiveSession.SelectionStart = SelectionStart;
         ActiveSession.SelectionEnd = SelectionEnd;
+
+        ActiveSession.ZoomLevel = ZoomLevel;
+        ActiveSession.ScrollPosition = ScrollPosition;
     }
 
     // Restore workspace state
@@ -62,6 +67,7 @@ public partial class MainViewModel
             return;
 
         CurrentPosition = ActiveSession.CurrentPosition;
+
         SelectionStart = ActiveSession.SelectionStart;
         SelectionEnd = ActiveSession.SelectionEnd;
 
@@ -71,11 +77,17 @@ public partial class MainViewModel
         Duration = ActiveSession.Duration;
         HasAudio = ActiveSession.HasAudio;
 
+        ZoomLevel = double.IsFinite(ActiveSession.ZoomLevel)
+            ? Math.Clamp(ActiveSession.ZoomLevel, 1.0, 65536.0)
+            : 1.0;
+
+        ScrollPosition = double.IsFinite(ActiveSession.ScrollPosition)
+            ? Math.Clamp(ActiveSession.ScrollPosition, 0, MaximumScroll)
+            : 0;
+
         ApplicationTitle = $"{ActiveSession.Name} - Catbird";
 
-        StatusMessage = ActiveSession.HasAudio
-            ? "Session loaded"
-            : "Ready";
+        StatusMessage = ActiveSession.HasAudio ? "Session loaded" : "Ready";
     }
 
     // Create recording

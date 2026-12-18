@@ -54,6 +54,7 @@
         <KeyBinding Key="S"
             Modifiers="Control+Shift"
             Command="{Binding SaveProjectAsCommand}"/>
+        
 
         <KeyBinding Key="F2"
             Command="{Binding RenameSessionCommand}"/>
@@ -64,6 +65,42 @@
 
         <KeyBinding Key="Escape"
                     Command="{Binding ClearSelectionCommand}"/>
+
+        <!-- Zoom in -->
+
+        <KeyBinding Key="OemPlus"
+            Modifiers="Control"
+            Command="{Binding ZoomInCommand}"/>
+
+        <KeyBinding Key="OemPlus"
+            Modifiers="Control+Shift"
+            Command="{Binding ZoomInCommand}"/>
+
+        <KeyBinding Key="Add"
+            Modifiers="Control"
+            Command="{Binding ZoomInCommand}"/>
+
+        <!-- Zoom out -->
+
+        <KeyBinding Key="OemMinus"
+            Modifiers="Control"
+            Command="{Binding ZoomOutCommand}"/>
+
+        <KeyBinding Key="Subtract"
+            Modifiers="Control"
+            Command="{Binding ZoomOutCommand}"/>
+
+        <!-- Fit to window -->
+
+        <KeyBinding Key="D0"
+            Modifiers="Control"
+            Command="{Binding FitToWindowCommand}"/>
+
+        <!-- Zoom to selection -->
+
+        <KeyBinding Key="D1"
+            Modifiers="Control"
+            Command="{Binding ZoomToSelectionCommand}"/>
 
     </Window.InputBindings>
 

@@ -19,12 +19,15 @@ public partial class RecordingManagerViewModel : ObservableObject
 
     public int ClosedCount => Recordings.Count(session => !session.IsOpen);
 
-    public int UnsavedCount =>
-        Recordings.Count(session => session.HasUnsavedChanges);
+    public int UnsavedCount => Recordings.Count(session => session.HasUnsavedChanges);
 
-    public string TotalStorageText { get; }
+    private readonly string storageDirectory;
 
-    public string AvailableStorageText { get; }
+    [ObservableProperty]
+    private string totalStorageText = string.Empty;
+
+    [ObservableProperty]
+    private string availableStorageText = string.Empty;
 
     [ObservableProperty]
     private string searchText = string.Empty;
@@ -36,9 +39,11 @@ public partial class RecordingManagerViewModel : ObservableObject
     private int filterIndex;
 
     public RecordingManagerViewModel(
+
         IEnumerable<RecordingSession> recordings,
         string storageDirectory)
     {
+        this.storageDirectory = storageDirectory;
         var orderedRecordings = recordings
             .OrderByDescending(session => session.CreatedAt)
             .ToList();
@@ -168,9 +173,29 @@ public partial class RecordingManagerViewModel : ObservableObject
     {
         FilteredRecordings.Refresh();
 
+        TotalStorageText = CalculateStorage();
+
+        AvailableStorageText = GetAvailableStorage(storageDirectory);
+
         OnPropertyChanged(nameof(RecordingCount));
         OnPropertyChanged(nameof(OpenCount));
         OnPropertyChanged(nameof(ClosedCount));
         OnPropertyChanged(nameof(UnsavedCount));
+    }
+
+    public void Reload(IEnumerable<RecordingSession> recordings)
+    {
+        var ordered = recordings
+            .OrderByDescending(session => session.CreatedAt)
+            .ToList();
+
+        Recordings.Clear();
+
+        foreach (var session in ordered)
+            Recordings.Add(session);
+
+        SelectedRecording = null;
+
+        Refresh();
     }
 }

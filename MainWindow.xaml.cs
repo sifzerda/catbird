@@ -21,26 +21,63 @@ public partial class MainWindow : Window
         Closing += MainWindow_Closing;
     }
 
-    // Restore previous sessions
+    // Application startup and recording recovery
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        if (viewModel.RecoveryResults.Count > 0)
+        {
+            var results = viewModel.RecoveryResults;
+
+            int recovered = results.Count(
+                result => result.Recovered && !result.RequiresAttention);
+
+            int attention = results.Count(
+                result => result.RequiresAttention);
+
+            var details = results.Take(10).Select(result =>
+            {
+                string duration = result.RecoveredDuration.ToString(@"hh\:mm\:ss");
+
+                return result.Recovered
+                    ? $"{result.RecordingName} ({duration})\n{result.Message}"
+                    : $"{result.RecordingName}\n{result.Message}";
+            });
+
+            string message =
+                $"Recordings recovered: {recovered}\n" +
+                $"Requiring attention: {attention}\n\n" +
+                string.Join("\n\n", details);
+
+            if (results.Count > 10)
+                message += $"\n\n{results.Count - 10} additional recordings.";
+
+            MessageBox.Show(
+                this,
+                message,
+                "Catbird - Recording Recovery",
+                MessageBoxButton.OK,
+                attention > 0
+                    ? MessageBoxImage.Warning
+                    : MessageBoxImage.Information);
+        }
+
         if (viewModel.SessionLoadErrors.Count == 0)
             return;
 
-        string details = string.Join(
+        string errors = string.Join(
             Environment.NewLine,
             viewModel.SessionLoadErrors);
 
         MessageBox.Show(
             this,
-            $"Some previous sessions could not be restored.\n\n{details}",
+            $"Some recording sessions require attention.\n\n{errors}",
             "Catbird - Session Recovery",
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
     }
 
-    // Handle application shutdown
+    // Application shutdown
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
@@ -53,6 +90,22 @@ public partial class MainWindow : Window
             MessageBox.Show(
                 this,
                 "Please wait for the current project operation to finish.",
+                "Catbird",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+
+            return;
+        }
+
+        // Prevent closing during recording
+
+        if (viewModel.IsRecording)
+        {
+            e.Cancel = true;
+
+            MessageBox.Show(
+                this,
+                "Please stop recording before closing Catbird.",
                 "Catbird",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -76,7 +129,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Preserve recording sessions
+        // Preserve all unfinished recording sessions
 
         try
         {

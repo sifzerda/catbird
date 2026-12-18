@@ -185,26 +185,36 @@
 
             <!-- Zoom controls -->
 
+            <!-- Zoom controls -->
+
             <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center">
+            Orientation="Horizontal"
+            VerticalAlignment="Center">
+
+                <!-- Zoom out -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Zoom Out"
-                        IsEnabled="False">
+            Command="{Binding ZoomOutCommand}"
+            IsEnabled="{Binding IsZoomed}"
+            ToolTip="Zoom Out (Ctrl+-)">
 
                     <md:PackIcon Kind="MagnifyMinus"/>
 
                 </Button>
 
-                <TextBlock Text="100%"
-                           Style="{StaticResource MeasurementText}"
-                           TextAlignment="Center"
-                           Width="54"/>
+                <!-- Zoom percentage -->
+
+                <TextBlock Text="{Binding ZoomPercentage}"
+               Style="{StaticResource MeasurementText}"
+               TextAlignment="Center"
+               Width="90"/>
+
+                <!-- Zoom in -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Zoom In"
-                        IsEnabled="False">
+            Command="{Binding ZoomInCommand}"
+            IsEnabled="{Binding HasAudio}"
+            ToolTip="Zoom In (Ctrl++)">
 
                     <md:PackIcon Kind="MagnifyPlus"/>
 
@@ -212,9 +222,23 @@
 
                 <Border Style="{StaticResource ToolbarDivider}"/>
 
+                <!-- Zoom to selection -->
+
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Fit Audio to Window"
-                        IsEnabled="False">
+            Command="{Binding ZoomToSelectionCommand}"
+            IsEnabled="{Binding HasSelection}"
+            ToolTip="Zoom to Selection (Ctrl+1)">
+
+                    <md:PackIcon Kind="Magnify"/>
+
+                </Button>
+
+                <!-- Fit to window -->
+
+                <Button Style="{StaticResource EditButton}"
+            Command="{Binding FitToWindowCommand}"
+            IsEnabled="{Binding IsZoomed}"
+            ToolTip="Fit Audio to Window (Ctrl+0)">
 
                     <md:PackIcon Kind="FitToScreenOutline"/>
 

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using Catbird.Models;
 
 namespace Catbird.Services.Audio;
@@ -6,10 +8,65 @@ public sealed class WaveformDataService
 {
     private const int MaxBuckets = 32768;
     private const int ChunkFrames = 16384;
+    private readonly WaveformPyramidService pyramidService = new();
 
-    public Task<WaveformData> LoadAsync(string audioPath, AudioFormat format, CancellationToken cancellationToken = default)
+    public Task<WaveformData> LoadAsync(
+        string audioPath,
+        AudioFormat format,
+        CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => Load(audioPath, format, cancellationToken), cancellationToken);
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            string directory = Path.GetDirectoryName(audioPath)
+                ?? throw new IOException("Invalid audio directory.");
+
+            string cachePath = Path.Combine(directory, "waveform.peaks");
+
+            var cached = pyramidService.TryLoad(
+                audioPath,
+                cachePath,
+                format,
+                cancellationToken: cancellationToken);
+
+            if (cached != null)
+            {
+                Debug.WriteLine($"Waveform pyramid loaded: {cachePath}");
+
+                return cached;
+            }
+
+            Debug.WriteLine($"Generating waveform pyramid: {audioPath}");
+
+            try
+            {
+                pyramidService.Generate(
+                    audioPath,
+                    cachePath,
+                    format,
+                    cancellationToken);
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var generated = pyramidService.TryLoad(
+                    audioPath,
+                    cachePath,
+                    format,
+                    cancellationToken: cancellationToken);
+
+                if (generated != null)
+                    return generated;
+            }
+            catch (Exception ex) when (
+                ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Debug.WriteLine($"Waveform cache unavailable: {ex.Message}");
+            }
+
+            return Load(audioPath, format, cancellationToken);
+
+        }, cancellationToken);
     }
 
     private static WaveformData Load(string audioPath, AudioFormat format, CancellationToken cancellationToken)

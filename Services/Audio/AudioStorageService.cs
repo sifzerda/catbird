@@ -79,7 +79,7 @@ public sealed class AudioStorageService
 
     public void RefreshSession(RecordingSession session)
     {
-        if (session.IsDemo)
+        if (session.IsDemo || session.RequiresRecovery)
             return;
 
         if (!File.Exists(session.AudioPath))

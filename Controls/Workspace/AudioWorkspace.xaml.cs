@@ -227,7 +227,9 @@ public partial class AudioWorkspace : UserControl
 
         if (e.PropertyName is nameof(MainViewModel.CurrentPosition)
             or nameof(MainViewModel.SelectionStart)
-            or nameof(MainViewModel.SelectionEnd))
+            or nameof(MainViewModel.SelectionEnd)
+            or nameof(MainViewModel.ZoomLevel)
+            or nameof(MainViewModel.ScrollPosition))
         {
             WaveformCanvas.InvalidateVisual();
         }
@@ -254,13 +256,15 @@ public partial class AudioWorkspace : UserControl
         canvas.Scale(e.Info.Width / width, e.Info.Height / height);
 
         renderer.Render(
-            canvas,
-            width,
-            height,
-            audio,
-            viewModel.CurrentPosition.TotalSeconds,
-            viewModel.SelectionStart.TotalSeconds,
-            viewModel.SelectionEnd.TotalSeconds);
+    canvas,
+    width,
+    height,
+    audio,
+    viewModel.CurrentPosition.TotalSeconds,
+    viewModel.SelectionStart.TotalSeconds,
+    viewModel.SelectionEnd.TotalSeconds,
+    viewModel.ZoomLevel,
+    viewModel.ScrollPosition);
 
         canvas.Restore();
     }
@@ -348,7 +352,7 @@ public partial class AudioWorkspace : UserControl
 
     private double GetTimeFromPosition(double x)
     {
-        if (audio == null)
+        if (audio == null || viewModel == null)
             return 0;
 
         double width = WaveformCanvas.ActualWidth - WaveformRenderer.LabelWidth;
@@ -357,9 +361,54 @@ public partial class AudioWorkspace : UserControl
             return 0;
 
         double ratio = Math.Clamp((x - WaveformRenderer.LabelWidth) / width, 0, 1);
+        double visibleDuration = audio.DurationSeconds / viewModel.ZoomLevel;
+        double time = viewModel.ScrollPosition + ratio * visibleDuration;
 
-        long frame = (long)Math.Round(ratio * audio.TotalFrames);
+        long frame = (long)Math.Round(time * audio.SampleRate);
+
+        frame = Math.Clamp(frame, 0L, audio.TotalFrames);
 
         return (double)frame / audio.SampleRate;
+    }
+
+    // Mouse-wheel waveform navigation
+
+    private void WaveformCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (viewModel == null || audio == null || isSelecting)
+            return;
+
+        Point position = e.GetPosition(WaveformCanvas);
+
+        double width = WaveformCanvas.ActualWidth - WaveformRenderer.LabelWidth;
+
+        if (width <= 0)
+            return;
+
+        // Ctrl + wheel zooms towards the mouse position
+
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            double anchor = Math.Clamp((position.X - WaveformRenderer.LabelWidth) / width, 0, 1);
+            double factor = Math.Pow(1.25, e.Delta / 120.0);
+
+            viewModel.ZoomAtPosition(factor, anchor);
+
+            e.Handled = true;
+
+            return;
+        }
+
+        // Shift + wheel scrolls horizontally
+
+        if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0)
+        {
+            double direction = -e.Delta / 120.0;
+            double amount = direction * viewModel.ScrollStep;
+
+            viewModel.ScrollHorizontal(amount);
+
+            e.Handled = true;
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using Catbird.Models;
@@ -7,6 +8,11 @@ namespace Catbird.Services.Audio;
 public sealed class AudioFileWriter : IDisposable
 {
     private readonly FileStream stream;
+
+    private readonly Stopwatch checkpointTimer = Stopwatch.StartNew();
+
+    private static readonly TimeSpan CheckpointInterval =
+        TimeSpan.FromSeconds(5);
 
     private bool disposed;
 
@@ -46,25 +52,38 @@ public sealed class AudioFileWriter : IDisposable
             return;
 
         if (samples.Length % Format.Channels != 0)
-            throw new ArgumentException("Incomplete audio frame.", nameof(samples));
+            throw new ArgumentException(
+                "Incomplete audio frame.", nameof(samples));
 
         ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(samples);
 
         stream.Write(bytes);
 
         FramesWritten += samples.Length / Format.Channels;
+
+        // Periodically flush audio to disk
+
+        if (checkpointTimer.Elapsed >= CheckpointInterval)
+        {
+            stream.Flush(true);
+
+            checkpointTimer.Restart();
+        }
     }
 
-    // Flush buffered audio
+    // Manually flush buffered audio
 
     public void Flush(bool flushToDisk = false)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
 
         stream.Flush(flushToDisk);
+
+        if (flushToDisk)
+            checkpointTimer.Restart();
     }
 
-    // Release file handle
+    // Finalise recording
 
     public void Dispose()
     {
@@ -73,6 +92,13 @@ public sealed class AudioFileWriter : IDisposable
 
         disposed = true;
 
-        stream.Dispose();
+        try
+        {
+            stream.Flush(true);
+        }
+        finally
+        {
+            stream.Dispose();
+        }
     }
 }

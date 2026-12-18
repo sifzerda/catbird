@@ -153,7 +153,12 @@ public partial class RecordingSession : ObservableObject
         ? TimeSpan.FromSeconds((double)FrameCount / SampleRate)
         : TimeSpan.Zero;
 
-    public bool RequiresRecovery { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SessionStatus))]
+    private bool requiresRecovery;
+
+    [ObservableProperty]
+    private string recoveryMessage = string.Empty;
 
     public RecordingSession(
         RecordingSessionMetadata metadata,

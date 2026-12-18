@@ -119,4 +119,30 @@ public partial class RecordingManagerWindow : Window
                 MessageBoxImage.Error);
         }
     }
+
+    // Discard selected recording
+
+    private void Discard_Click(object sender, RoutedEventArgs e)
+    {
+        var session = managerViewModel.SelectedRecording;
+
+        if (session == null)
+        {
+            MessageBox.Show(
+                this,
+                "Select a recording first.",
+                "Catbird",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+
+            return;
+        }
+
+        mainViewModel.DiscardRecording(session);
+
+        var recordings = mainViewModel.Sessions
+            .Concat(mainViewModel.ClosedSessions);
+
+        managerViewModel.Reload(recordings);
+    }
 }

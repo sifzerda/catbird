@@ -80,7 +80,9 @@ public sealed class WaveformRenderer : IDisposable
         WaveformData? audio,
         double cursorPosition,
         double selectionStart,
-        double selectionEnd)
+        double selectionEnd,
+        double zoomLevel,
+        double scrollPosition)
     {
         canvas.Clear(SKColor.Parse("#101216"));
 
@@ -90,6 +92,7 @@ public sealed class WaveformRenderer : IDisposable
         if (audio == null || audio.TotalFrames == 0 || audio.PeakCount == 0)
         {
             DrawEmptyState(canvas, width, height);
+
             return;
         }
 
@@ -98,27 +101,54 @@ public sealed class WaveformRenderer : IDisposable
 
         int columns = Math.Max(1, (int)contentWidth);
 
-        // Build or reuse cached peaks
+        double duration = audio.DurationSeconds;
+        double visibleDuration = duration / Math.Max(1, zoomLevel);
+        double visibleStart = Math.Clamp(scrollPosition, 0, Math.Max(0, duration - visibleDuration));
+        double visibleEnd = visibleStart + visibleDuration;
 
-        leftCache.Build(audio.LeftChannel, columns, 0, audio.PeakCount);
-        rightCache.Build(audio.RightChannel, columns, 0, audio.PeakCount);
+        // Determine visible overview peak pairs
+
+        int pairCount = audio.PeakCount / 2;
+        int firstPair = Math.Clamp((int)Math.Floor(visibleStart / duration * pairCount), 0, pairCount - 1);
+        int lastPair = Math.Clamp((int)Math.Ceiling(visibleEnd / duration * pairCount), firstPair + 1, pairCount);
+        int startIndex = firstPair * 2;
+        int endIndex = lastPair * 2;
+
+        leftCache.Build(audio.LeftChannel, columns, startIndex, endIndex);
+        rightCache.Build(audio.RightChannel, columns, startIndex, endIndex);
 
         // Timeline
-        DrawTimeline(canvas, width, height, audio.DurationSeconds);
+        DrawTimeline(canvas, width, height, visibleStart, visibleDuration);
 
         // Channel grids
         DrawChannelGrid(canvas, width, TimelineHeight, channelHeight, "L");
         DrawChannelGrid(canvas, width, TimelineHeight + channelHeight, channelHeight, "R");
 
+        // Clip drawing to waveform area
+
+        canvas.Save();
+        canvas.ClipRect(new SKRect(LabelWidth, 0, width, height));
+
         // Cached waveforms
         DrawChannel(canvas, leftCache, TimelineHeight, channelHeight);
         DrawChannel(canvas, rightCache, TimelineHeight + channelHeight, channelHeight);
 
-        // Selection overlay
-        DrawSelection(canvas, contentWidth, height, audio.DurationSeconds, selectionStart, selectionEnd);
+        // Selection
+
+        if (selectionEnd > visibleStart && selectionStart < visibleEnd)
+        {
+            double relativeStart = Math.Max(0, selectionStart - visibleStart);
+            double relativeEnd = Math.Min(visibleDuration, selectionEnd - visibleStart);
+
+            DrawSelection(canvas, contentWidth, height, visibleDuration, relativeStart, relativeEnd);
+        }
 
         // Playback cursor
-        DrawCursor(canvas, contentWidth, height, audio.DurationSeconds, cursorPosition);
+        if (cursorPosition >= visibleStart && cursorPosition <= visibleEnd)
+        {
+            DrawCursor(canvas, contentWidth, height, visibleDuration, cursorPosition - visibleStart);
+        }
+        canvas.Restore();
     }
 
     // Empty workspace
@@ -136,7 +166,12 @@ public sealed class WaveformRenderer : IDisposable
 
     // Timeline and vertical grid
 
-    private void DrawTimeline(SKCanvas canvas, float width, float height, double duration)
+    private void DrawTimeline(
+    SKCanvas canvas,
+    float width,
+    float height,
+    double visibleStart,
+    double visibleDuration)
     {
         float contentWidth = width - LabelWidth;
 
@@ -144,15 +179,21 @@ public sealed class WaveformRenderer : IDisposable
 
         double[] intervals =
         {
-            0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5,
-            10, 15, 30, 60, 120, 300, 600, 1800, 3600
-        };
+        0.00001, 0.00002, 0.00005,
+        0.0001, 0.0002, 0.0005,
+        0.001, 0.002, 0.005,
+        0.01, 0.02, 0.05,
+        0.1, 0.2, 0.5,
+        1, 2, 5, 10, 15, 30,
+        60, 120, 300, 600, 900,
+        1800, 3600, 7200, 14400
+    };
 
         double majorInterval = intervals[^1];
 
         foreach (double interval in intervals)
         {
-            if (contentWidth * interval / duration >= 65)
+            if (contentWidth * interval / visibleDuration >= 100)
             {
                 majorInterval = interval;
                 break;
@@ -161,13 +202,21 @@ public sealed class WaveformRenderer : IDisposable
 
         double minorInterval = majorInterval / 5;
 
-        int tickCount = (int)Math.Floor(duration / minorInterval);
+        double visibleEnd = visibleStart + visibleDuration;
 
-        for (int i = 0; i <= tickCount; i++)
+        long firstTick = (long)Math.Floor(visibleStart / minorInterval);
+
+        long lastTick = (long)Math.Ceiling(visibleEnd / minorInterval);
+
+        for (long i = firstTick; i <= lastTick; i++)
         {
             double time = i * minorInterval;
 
-            float x = LabelWidth + (float)(time / duration * contentWidth);
+            float x = LabelWidth +
+                (float)((time - visibleStart) / visibleDuration * contentWidth);
+
+            if (x < LabelWidth || x > width)
+                continue;
 
             bool major = i % 5 == 0;
 
@@ -182,7 +231,7 @@ public sealed class WaveformRenderer : IDisposable
 
             canvas.DrawLine(x, TimelineHeight, x, height, gridPaint);
 
-            if (x + 48 > width)
+            if (x + 90 > width)
                 continue;
 
             string label = FormatTime(time, majorInterval);
@@ -337,11 +386,16 @@ public sealed class WaveformRenderer : IDisposable
     {
         TimeSpan time = TimeSpan.FromSeconds(seconds);
 
+        string hours = ((long)time.TotalHours).ToString("00");
+
+        if (interval < 0.001)
+            return $"{hours}:{time:mm\\:ss\\.fffff}";
+
         if (interval < 1)
-            return time.ToString(@"mm\:ss\.ff");
+            return $"{hours}:{time:mm\\:ss\\.fff}";
 
         if (seconds >= 3600)
-            return time.ToString(@"hh\:mm\:ss");
+            return $"{hours}:{time:mm\\:ss}";
 
         return time.ToString(@"mm\:ss");
     }

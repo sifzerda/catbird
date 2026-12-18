@@ -1,14 +1,20 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Catbird.Models;
+using Catbird.Services.Audio;
 
 namespace Catbird.Services;
 
 public partial class SessionManager : ObservableObject
 {
     private readonly SessionStorageService storage;
+    private readonly SessionCleanupService cleanup;
+    private readonly RecordingRecoveryService recoveryService = new();
+
+    public List<RecoveryResult> RecoveryResults { get; } = new();
 
     public ObservableCollection<RecordingSession> Sessions { get; } = new();
+
     public ObservableCollection<RecordingSession> ClosedSessions { get; } = new();
 
     [ObservableProperty]
@@ -17,6 +23,7 @@ public partial class SessionManager : ObservableObject
     public SessionManager(SessionStorageService storage)
     {
         this.storage = storage;
+        cleanup = new SessionCleanupService(storage.SessionsDirectory);
     }
 
     // Active tab highlighting
@@ -37,11 +44,40 @@ public partial class SessionManager : ObservableObject
         if (Sessions.Count > 0 || ClosedSessions.Count > 0)
             return;
 
+        RecoveryResults.Clear();
+
         foreach (var session in storage.LoadSessions())
         {
+            var result = recoveryService.Inspect(session);
+
+            if (result != null)
+            {
+                RecoveryResults.Add(result);
+
+                if (result.Recovered && !result.RequiresAttention)
+                {
+                    try
+                    {
+                        storage.SaveMetadata(session);
+                    }
+                    catch (Exception ex) when (
+                        ex is System.IO.IOException ||
+                        ex is UnauthorizedAccessException)
+                    {
+                        session.RequiresRecovery = true;
+
+                        session.RecoveryMessage =
+                            $"Unable to save recovered metadata: {ex.Message}";
+
+                        storage.LoadErrors.Add(session.RecoveryMessage);
+                    }
+                }
+            }
+
             if (session.IsOpen || session.RequiresRecovery)
             {
                 session.IsOpen = true;
+
                 Sessions.Add(session);
             }
             else
@@ -56,7 +92,8 @@ public partial class SessionManager : ObservableObject
             return;
         }
 
-        ActiveSession = Sessions[0];
+        ActiveSession = Sessions.FirstOrDefault(
+            session => session.RequiresRecovery) ?? Sessions[0];
     }
 
     // Create recording
@@ -237,5 +274,71 @@ public partial class SessionManager : ObservableObject
         Sessions.Add(session);
 
         ActiveSession = session;
+    }
+
+    // Calculate recording storage
+
+    public long GetSessionSize(RecordingSession session)
+    {
+        return cleanup.GetSessionSize(session);
+    }
+
+    // Permanently discard recording
+
+    public void DiscardSession(RecordingSession session)
+    {
+        bool isOpen = Sessions.Contains(session);
+        bool isClosed = ClosedSessions.Contains(session);
+
+        if (!isOpen && !isClosed)
+            return;
+
+        if (Sessions.Any(item => item.IsRecording))
+            throw new InvalidOperationException(
+                "Stop recording before discarding a session.");
+
+        if (session.IsRecording)
+            throw new InvalidOperationException(
+                "Cannot discard an active recording.");
+
+        int index = Sessions.IndexOf(session);
+
+        bool wasActive = session == ActiveSession;
+
+        try
+        {
+            cleanup.Discard(session);
+        }
+        catch
+        {
+            if (!System.IO.Directory.Exists(session.SessionDirectory))
+                RemoveDiscardedSession(session, index, wasActive);
+
+            throw;
+        }
+
+        RemoveDiscardedSession(session, index, wasActive);
+    }
+
+    // Remove discarded recording from collections
+
+    private void RemoveDiscardedSession(
+        RecordingSession session,
+        int index,
+        bool wasActive)
+    {
+        Sessions.Remove(session);
+
+        ClosedSessions.Remove(session);
+
+        if (wasActive)
+        {
+            ActiveSession = Sessions.Count > 0
+                ? Sessions[Math.Clamp(index, 0, Sessions.Count - 1)]
+                : null;
+        }
+
+        if (Sessions.Count == 0)
+            CreateSession();
     }
 }

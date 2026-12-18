@@ -65,39 +65,119 @@ public partial class MainViewModel
     // Close recording
 
     [RelayCommand]
-    private void CloseSession(RecordingSession? session)
+    private async Task CloseSessionAsync(RecordingSession? session)
     {
         session ??= ActiveSession;
 
         if (session == null || IsSessionBusy)
             return;
 
-        if (session.HasUnsavedChanges)
-        {
-            var result = MessageBox.Show(
-                Application.Current.MainWindow,
-                $"Keep \"{session.Name}\" for later?\n\n" +
-                "The recording will be closed and its audio retained on disk.\n\n" +
-                "Use File > Reopen Closed Recording to restore it.",
-                "Catbird - Close Recording",
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.Question,
-                MessageBoxResult.Cancel);
-
-            if (result != MessageBoxResult.OK)
-                return;
-        }
 
         try
         {
+            if (session.HasUnsavedChanges)
+            {
+                var dialog = new UnsavedRecordingWindow(session)
+                {
+                    Owner = Application.Current.MainWindow
+                };
+
+                dialog.ShowDialog();
+
+                switch (dialog.SelectedAction)
+                {
+                    case UnsavedRecordingAction.Cancel:
+                        return;
+
+                    case UnsavedRecordingAction.Save:
+
+                        if (ActiveSession != session)
+                        {
+                            SaveWorkspaceState();
+
+                            sessionManager.SwitchSession(session);
+                        }
+
+                        if (ActiveSession != session)
+                            return;
+
+                        bool saved = await SaveCurrentProjectAsync(false);
+
+                        if (!saved)
+                            return;
+
+                        break;
+
+                    case UnsavedRecordingAction.Discard:
+
+                        DiscardRecording(session);
+
+                        return;
+
+                    case UnsavedRecordingAction.Keep:
+                        break;
+
+                    default:
+                        return;
+                }
+            }
+
             SaveWorkspaceState();
 
             sessionManager.CloseSession(session);
         }
-        catch (Exception ex) when (
-            ex is IOException || ex is UnauthorizedAccessException)
+        catch (Exception ex)
         {
             ShowSessionError(ex);
+        }
+    }
+
+    // Permanently discard a recording
+
+    public bool DiscardRecording(RecordingSession session)
+    {
+        if (IsSessionBusy || session.IsRecording)
+            return false;
+
+        try
+        {
+            long bytes = sessionManager.GetSessionSize(session);
+
+            string size = bytes >= 1073741824L
+                ? $"{bytes / 1073741824d:N2} GiB"
+                : $"{bytes / 1048576d:N2} MiB";
+
+            string message =
+                $"Permanently discard \"{session.Name}\"?\n\n" +
+                $"Storage to reclaim: {size}\n\n" +
+                "The internal recording and its editing history will be deleted.\n" +
+                "Separately saved Catbird projects will be preserved.\n\n" +
+                "This action cannot be undone.";
+
+            var result = MessageBox.Show(
+                message,
+                "Catbird - Permanently Discard Recording",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            if (result != MessageBoxResult.Yes)
+                return false;
+
+            if (ActiveSession != session)
+                SaveWorkspaceState();
+
+            sessionManager.DiscardSession(session);
+
+            StatusMessage = "Recording discarded";
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ShowSessionError(ex);
+
+            return false;
         }
     }
 

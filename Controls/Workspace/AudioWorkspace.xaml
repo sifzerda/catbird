@@ -4,6 +4,12 @@
              xmlns:skia="clr-namespace:SkiaSharp.Views.WPF;assembly=SkiaSharp.Views.WPF"
              Focusable="True">
 
+    <UserControl.Resources>
+
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+    </UserControl.Resources>
+
     <Border Background="{StaticResource WaveformBackgroundBrush}"
             BorderBrush="{StaticResource BorderBrush}"
             BorderThickness="1"
@@ -12,14 +18,37 @@
 
         <Grid>
 
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Waveform canvas -->
+
             <skia:SKElement
                 x:Name="WaveformCanvas"
+                Grid.Row="0"
                 PaintSurface="WaveformCanvas_PaintSurface"
                 MouseLeftButtonDown="WaveformCanvas_MouseLeftButtonDown"
                 MouseLeftButtonUp="WaveformCanvas_MouseLeftButtonUp"
                 MouseMove="WaveformCanvas_MouseMove"
+                MouseWheel="WaveformCanvas_MouseWheel"
                 LostMouseCapture="WaveformCanvas_LostMouseCapture"
                 Cursor="IBeam"/>
+
+            <!-- Horizontal waveform navigation -->
+
+            <ScrollBar Grid.Row="1"
+                       Orientation="Horizontal"
+                       Minimum="0"
+                       Maximum="{Binding MaximumScroll}"
+                       Value="{Binding ScrollPosition, Mode=TwoWay}"
+                       ViewportSize="{Binding VisibleDuration}"
+                       SmallChange="{Binding ScrollStep}"
+                       LargeChange="{Binding VisibleDuration}"
+                       Visibility="{Binding IsZoomed,
+                           Converter={StaticResource BoolToVisibility}}"
+                       Margin="64,0,0,0"/>
 
         </Grid>
 

@@ -50,22 +50,21 @@ public partial class MainViewModel
             // Verify available storage
 
             TimeSpan requestedDuration = TimeSpan.FromSeconds(seconds);
-
-            TimeSpan remainingTime =
-                audioStorageService.GetRemainingRecordingTime(session);
+            TimeSpan remainingTime = audioStorageService.GetRemainingRecordingTime(session);
 
             if (requestedDuration > remainingTime)
                 throw new IOException("Insufficient available disk space.");
 
             // Generate test audio
 
+            session.IsRecording = true;
+            sessionStorage.SaveMetadata(session);
             StatusMessage = "Generating test recording...";
 
-            long frames = await testRecordingService.GenerateAsync(
-                session, seconds);
+            long frames = await testRecordingService.GenerateAsync(session, seconds);
 
             session.FrameCount = frames;
-
+            session.IsRecording = false;
             sessionStorage.SaveMetadata(session);
 
             if (ActiveSession == session)
@@ -82,6 +81,13 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
+            if (ActiveSession is { IsRecording: true } interruptedSession)
+            {
+                interruptedSession.IsRecording = false;
+                interruptedSession.RequiresRecovery = true;
+                interruptedSession.RecoveryMessage = ex.Message;
+            }
+
             StatusMessage = "Test recording failed";
 
             MessageBox.Show(

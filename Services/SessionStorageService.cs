@@ -50,7 +50,7 @@ public sealed class SessionStorageService
 
     public void SaveMetadata(RecordingSession session)
     {
-        if (session.IsDemo)
+        if (session.IsDemo || session.RequiresRecovery)
             return;
 
         Directory.CreateDirectory(session.SessionDirectory);
@@ -72,6 +72,12 @@ public sealed class SessionStorageService
 
         foreach (string directory in Directory.EnumerateDirectories(SessionsDirectory))
         {
+            if (Path.GetFileName(directory).StartsWith(
+    ".discard-", StringComparison.OrdinalIgnoreCase))
+            {
+                LoadErrors.Add($"Incomplete recording cleanup: {directory}");
+                continue;
+            }
             string metadataPath = Path.Combine(directory, "session.json");
 
             if (!File.Exists(metadataPath))

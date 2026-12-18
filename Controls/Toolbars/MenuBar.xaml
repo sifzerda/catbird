@@ -149,22 +149,29 @@
                 <MenuItem Header="_View">
 
                     <MenuItem Header="Zoom In"
-                              InputGestureText="Ctrl++"
-                              IsEnabled="False"/>
+              InputGestureText="Ctrl++"
+              Command="{Binding ZoomInCommand}"
+              IsEnabled="{Binding HasAudio}"/>
 
                     <MenuItem Header="Zoom Out"
-                              InputGestureText="Ctrl+-"
-                              IsEnabled="False"/>
+              InputGestureText="Ctrl+-"
+              Command="{Binding ZoomOutCommand}"
+              IsEnabled="{Binding IsZoomed}"/>
+
+                    <Separator/>
 
                     <MenuItem Header="Fit to Window"
-                              InputGestureText="Ctrl+0"
-                              IsEnabled="False"/>
+              InputGestureText="Ctrl+0"
+              Command="{Binding FitToWindowCommand}"
+              IsEnabled="{Binding IsZoomed}"/>
 
                     <MenuItem Header="Zoom to Selection"
-                              IsEnabled="False"/>
+              InputGestureText="Ctrl+1"
+              Command="{Binding ZoomToSelectionCommand}"
+              IsEnabled="{Binding HasSelection}"/>
 
                 </MenuItem>
-
+                
                 <!-- Audio -->
 
                 <MenuItem Header="_Audio">
