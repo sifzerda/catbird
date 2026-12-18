@@ -44,9 +44,9 @@
 
                 <MenuItem Header="_File">
 
-                    <MenuItem Header="New"
+                    <MenuItem Header="New Recording"
                               InputGestureText="Ctrl+N"
-                              IsEnabled="False"/>
+                              Command="{Binding NewSessionCommand}"/>
 
                     <MenuItem Header="Open..."
                               InputGestureText="Ctrl+O"

@@ -1,0 +1,90 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Carbon.ViewModels;
+
+namespace Carbon.Controls.Panels;
+
+public partial class SessionTabs : UserControl
+{
+    private MainViewModel? viewModel;
+
+    public SessionTabs()
+    {
+        InitializeComponent();
+
+        Loaded += SessionTabs_Loaded;
+        Unloaded += SessionTabs_Unloaded;
+        DataContextChanged += SessionTabs_DataContextChanged;
+    }
+
+    private void SessionTabs_Loaded(object sender, RoutedEventArgs e)
+    {
+        AttachViewModel(DataContext as MainViewModel);
+
+        ScrollToActiveTab();
+    }
+
+    private void SessionTabs_Unloaded(object sender, RoutedEventArgs e)
+    {
+        AttachViewModel(null);
+    }
+
+    private void SessionTabs_DataContextChanged(
+        object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsLoaded)
+            AttachViewModel(e.NewValue as MainViewModel);
+    }
+
+    private void AttachViewModel(MainViewModel? nextViewModel)
+    {
+        if (viewModel == nextViewModel)
+            return;
+
+        if (viewModel != null)
+            viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+
+        viewModel = nextViewModel;
+
+        if (viewModel != null)
+            viewModel.PropertyChanged += ViewModel_PropertyChanged;
+    }
+
+    private void ViewModel_PropertyChanged(
+        object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.ActiveSession))
+            ScrollToActiveTab();
+    }
+
+    private void ScrollToActiveTab()
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (viewModel?.ActiveSession == null)
+                return;
+
+            var container = SessionItems.ItemContainerGenerator
+                .ContainerFromItem(viewModel.ActiveSession) as FrameworkElement;
+
+            container?.BringIntoView();
+
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void TabScrollViewer_PreviewMouseWheel(
+        object sender, MouseWheelEventArgs e)
+    {
+        if (TabScrollViewer.ScrollableWidth <= 0)
+            return;
+
+        double offset = TabScrollViewer.HorizontalOffset - e.Delta;
+
+        TabScrollViewer.ScrollToHorizontalOffset(offset);
+
+        e.Handled = true;
+    }
+}

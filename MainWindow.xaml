@@ -19,6 +19,18 @@
 
     <Window.InputBindings>
 
+        <KeyBinding Key="N"
+                    Modifiers="Control"
+                    Command="{Binding NewSessionCommand}"/>
+
+        <KeyBinding Key="Tab"
+                    Modifiers="Control"
+                    Command="{Binding NextSessionCommand}"/>
+
+        <KeyBinding Key="Tab"
+                    Modifiers="Control+Shift"
+                    Command="{Binding PreviousSessionCommand}"/>
+
         <KeyBinding Key="A"
                     Modifiers="Control"
                     Command="{Binding SelectAllCommand}"/>
@@ -38,6 +50,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -48,30 +61,34 @@
 
         <toolbars:MenuBar Grid.Row="0"/>
 
-        <!-- Playback controls -->
+        <!-- Transport -->
 
         <toolbars:TransportToolbar Grid.Row="1"/>
 
-        <!-- Editing controls -->
+        <!-- Editing -->
 
         <toolbars:EditingToolbar Grid.Row="2"/>
 
-        <!-- Recording devices -->
+        <!-- Audio devices -->
 
         <toolbars:DeviceToolbar Grid.Row="3"/>
 
-        <!-- Waveform editor -->
+        <!-- Recording tabs -->
 
-        <workspace:AudioWorkspace Grid.Row="4"
+        <panels:SessionTabs Grid.Row="4"/>
+
+        <!-- Waveform -->
+
+        <workspace:AudioWorkspace Grid.Row="5"
                                   Margin="12"/>
 
         <!-- Selection information -->
 
-        <panels:SelectionPanel Grid.Row="5"/>
+        <panels:SelectionPanel Grid.Row="6"/>
 
         <!-- Status bar -->
 
-        <panels:AudioStatusBar Grid.Row="6"/>
+        <panels:AudioStatusBar Grid.Row="7"/>
 
     </Grid>
 

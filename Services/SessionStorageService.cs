@@ -50,15 +50,15 @@ public sealed class SessionStorageService
 
     public void SaveMetadata(RecordingSession session)
     {
+        if (session.IsDemo)
+            return;
+
         Directory.CreateDirectory(session.SessionDirectory);
 
-        string json = JsonSerializer.Serialize(
-            session.ToMetadata(), JsonOptions);
-
+        string json = JsonSerializer.Serialize(session.ToMetadata(), JsonOptions);
         string temporaryPath = session.MetadataPath + ".tmp";
 
         File.WriteAllText(temporaryPath, json);
-
         File.Move(temporaryPath, session.MetadataPath, true);
     }
 

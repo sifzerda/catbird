@@ -15,6 +15,8 @@ public partial class AudioWorkspace : UserControl
     private AudioBuffer? audio;
     private MainViewModel? viewModel;
 
+    private AudioBuffer? demoAudio;
+
     private bool isSelecting;
     private double selectionAnchor;
 
@@ -35,10 +37,7 @@ public partial class AudioWorkspace : UserControl
 
         AttachViewModel(DataContext as MainViewModel);
 
-        if (audio == null)
-            SetAudio(DemoAudioGenerator.Generate());
-
-        WaveformCanvas.InvalidateVisual();
+        LoadActiveSession();
     }
 
     private void AudioWorkspace_Unloaded(object sender, RoutedEventArgs e)
@@ -47,13 +46,20 @@ public partial class AudioWorkspace : UserControl
 
         renderer?.Dispose();
         renderer = null;
+
+        audio = null;
+        demoAudio = null;
     }
 
     private void AudioWorkspace_DataContextChanged(
         object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (IsLoaded)
-            AttachViewModel(e.NewValue as MainViewModel);
+        if (!IsLoaded)
+            return;
+
+        AttachViewModel(e.NewValue as MainViewModel);
+
+        LoadActiveSession();
     }
 
     private void AttachViewModel(MainViewModel? nextViewModel)
@@ -67,23 +73,65 @@ public partial class AudioWorkspace : UserControl
         viewModel = nextViewModel;
 
         if (viewModel != null)
-        {
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
-
-            if (audio != null)
-            {
-                viewModel.Duration = audio.Duration;
-                viewModel.SampleRate = audio.SampleRate;
-                viewModel.Channels = 2;
-                viewModel.HasAudio = audio.FrameCount > 0;
-            }
-        }
     }
 
-    // Redraw when selection or playback position changes
+    // Session loading
 
-    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void LoadActiveSession()
     {
+        isSelecting = false;
+
+        if (WaveformCanvas.IsMouseCaptured)
+            WaveformCanvas.ReleaseMouseCapture();
+
+        audio = null;
+
+        renderer?.InvalidateCache();
+
+        if (viewModel?.ActiveSession == null)
+        {
+            WaveformCanvas.InvalidateVisual();
+            return;
+        }
+
+        var session = viewModel.ActiveSession;
+
+        if (session.IsDemo)
+        {
+            demoAudio ??= DemoAudioGenerator.Generate();
+
+            audio = demoAudio;
+
+            viewModel.Duration = audio.Duration;
+            viewModel.SampleRate = audio.SampleRate;
+            viewModel.Channels = 2;
+            viewModel.HasAudio = true;
+            viewModel.StatusMessage = "Demo audio loaded";
+        }
+        else
+        {
+            viewModel.HasAudio = false;
+
+            viewModel.StatusMessage = session.HasAudio
+                ? "Audio loading pending"
+                : "Ready";
+        }
+
+        WaveformCanvas.InvalidateVisual();
+    }
+
+    // ViewModel changes
+
+    private void ViewModel_PropertyChanged(
+        object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.ActiveSession))
+        {
+            LoadActiveSession();
+            return;
+        }
+
         if (e.PropertyName is nameof(MainViewModel.CurrentPosition)
             or nameof(MainViewModel.SelectionStart)
             or nameof(MainViewModel.SelectionEnd))
@@ -92,33 +140,10 @@ public partial class AudioWorkspace : UserControl
         }
     }
 
-    // Load audio
-    public void SetAudio(AudioBuffer buffer)
-    {
-        audio = buffer;
+    // Rendering
 
-        renderer?.InvalidateCache();
-
-        if (viewModel != null)
-        {
-            viewModel.Duration = buffer.Duration;
-            viewModel.SampleRate = buffer.SampleRate;
-            viewModel.Channels = 2;
-            viewModel.HasAudio = buffer.FrameCount > 0;
-
-            viewModel.CurrentPosition = TimeSpan.Zero;
-            viewModel.SelectionStart = TimeSpan.Zero;
-            viewModel.SelectionEnd = TimeSpan.Zero;
-
-            viewModel.StatusMessage = "Demo audio loaded";
-        }
-
-        WaveformCanvas.InvalidateVisual();
-    }
-
-    // Render waveform
-
-    private void WaveformCanvas_PaintSurface(object? sender, SKPaintSurfaceEventArgs e)
+    private void WaveformCanvas_PaintSurface(
+        object? sender, SKPaintSurfaceEventArgs e)
     {
         if (renderer == null || viewModel == null)
             return;
@@ -177,7 +202,8 @@ public partial class AudioWorkspace : UserControl
 
     // Drag selection
 
-    private void WaveformCanvas_MouseMove(object sender, MouseEventArgs e)
+    private void WaveformCanvas_MouseMove(
+        object sender, MouseEventArgs e)
     {
         if (!isSelecting || viewModel == null)
             return;
@@ -222,10 +248,11 @@ public partial class AudioWorkspace : UserControl
             return;
 
         viewModel.SelectionStart = TimeSpan.FromSeconds(Math.Min(selectionAnchor, time));
+
         viewModel.SelectionEnd = TimeSpan.FromSeconds(Math.Max(selectionAnchor, time));
     }
 
-    // Convert mouse coordinates to audio time
+    // Convert mouse position into audio time
 
     private double GetTimeFromPosition(double x)
     {

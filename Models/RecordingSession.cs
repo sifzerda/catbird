@@ -7,6 +7,8 @@ public partial class RecordingSession : ObservableObject
 {
     public Guid Id { get; }
 
+    public bool IsDemo { get; init; }
+
     public DateTimeOffset CreatedAt { get; }
 
     public string SessionDirectory { get; }
@@ -34,6 +36,9 @@ public partial class RecordingSession : ObservableObject
 
     [ObservableProperty]
     private bool isRecording;
+
+    [ObservableProperty]
+    private bool isActive;
 
     // Audio format
 
