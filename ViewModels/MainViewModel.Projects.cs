@@ -139,9 +139,7 @@ public partial class MainViewModel
         var dialog = new OpenFileDialog
         {
             Title = "Open Catbird Project",
-            Filter = "Supported Projects (*.catbird;*.carbon)|*.catbird;*.carbon|" +
-                     "Catbird Project (*.catbird)|*.catbird|" +
-                     "Legacy Carbon Project (*.carbon)|*.carbon",
+            Filter = "Catbird Project (*.catbird)|*.catbird",
             CheckFileExists = true,
             Multiselect = false
         };

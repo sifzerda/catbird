@@ -289,7 +289,7 @@ public sealed class ProjectFileService
 
     private static long ValidateProject(CatbirdProject project)
     {
-        if (project.Application is not ("Catbird" or "Carbon"))
+        if (project.Application != "Catbird")
             throw new InvalidDataException("This is not a valid Catbird project.");
 
         if (project.Version != 1)
