@@ -40,6 +40,9 @@ public partial class RecordingSession : ObservableObject
     [ObservableProperty]
     private bool isActive;
 
+    [ObservableProperty]
+    private bool isOpen = true;
+
     // Audio format
 
     [ObservableProperty]
@@ -47,14 +50,20 @@ public partial class RecordingSession : ObservableObject
     private int sampleRate = 48000;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AudioFileSize))]
+    [NotifyPropertyChangedFor(nameof(AudioFileSizeText))]
     private int channels = 2;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AudioFileSize))]
+    [NotifyPropertyChangedFor(nameof(AudioFileSizeText))]
     private int bitsPerSample = 32;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Duration))]
     [NotifyPropertyChangedFor(nameof(HasAudio))]
+    [NotifyPropertyChangedFor(nameof(AudioFileSize))]
+    [NotifyPropertyChangedFor(nameof(AudioFileSizeText))]
     private long frameCount;
 
     // Workspace state
@@ -80,6 +89,27 @@ public partial class RecordingSession : ObservableObject
 
     public bool HasAudio => FrameCount > 0;
 
+    public long AudioFileSize => checked(FrameCount * Channels * (BitsPerSample / 8L));
+
+    public string AudioFileSizeText
+    {
+        get
+        {
+            long bytes = AudioFileSize;
+
+            if (bytes >= 1073741824L)
+                return $"{bytes / 1073741824d:N2} GiB";
+
+            if (bytes >= 1048576L)
+                return $"{bytes / 1048576d:N2} MiB";
+
+            if (bytes >= 1024L)
+                return $"{bytes / 1024d:N2} KiB";
+
+            return $"{bytes} B";
+        }
+    }
+
     public TimeSpan Duration => SampleRate > 0
         ? TimeSpan.FromSeconds((double)FrameCount / SampleRate)
         : TimeSpan.Zero;
@@ -97,6 +127,7 @@ public partial class RecordingSession : ObservableObject
         Name = metadata.Name;
         ProjectPath = metadata.ProjectPath;
         HasUnsavedChanges = metadata.HasUnsavedChanges;
+        IsOpen = metadata.IsOpen;
 
         SampleRate = metadata.SampleRate;
         Channels = metadata.Channels;
@@ -130,6 +161,7 @@ public partial class RecordingSession : ObservableObject
             FrameCount = FrameCount,
 
             HasUnsavedChanges = HasUnsavedChanges,
+            IsOpen = IsOpen,
             WasRecording = IsRecording || RequiresRecovery,
 
             CursorPosition = CurrentPosition.TotalSeconds,

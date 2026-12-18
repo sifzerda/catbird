@@ -35,6 +35,17 @@
                     Modifiers="Control"
                     Command="{Binding SelectAllCommand}"/>
 
+        <KeyBinding Key="W"
+            Modifiers="Control"
+            Command="{Binding CloseSessionCommand}"/>
+
+        <KeyBinding Key="F2"
+            Command="{Binding RenameSessionCommand}"/>
+
+        <KeyBinding Key="T"
+            Modifiers="Control+Shift"
+            Command="{Binding ReopenClosedSessionCommand}"/>
+
         <KeyBinding Key="Escape"
                     Command="{Binding ClearSelectionCommand}"/>
 

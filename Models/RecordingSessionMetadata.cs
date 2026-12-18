@@ -24,6 +24,8 @@ public sealed class RecordingSessionMetadata
 
     public bool HasUnsavedChanges { get; set; }
 
+    public bool IsOpen { get; set; } = true;
+
     public bool WasRecording { get; set; }
 
     public double CursorPosition { get; set; }

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Carbon.Models;
 using Carbon.ViewModels;
 
 namespace Carbon.Controls.Panels;
@@ -18,6 +19,7 @@ public partial class SessionTabs : UserControl
         Loaded += SessionTabs_Loaded;
         Unloaded += SessionTabs_Unloaded;
         DataContextChanged += SessionTabs_DataContextChanged;
+
     }
 
     private void SessionTabs_Loaded(object sender, RoutedEventArgs e)
@@ -32,8 +34,7 @@ public partial class SessionTabs : UserControl
         AttachViewModel(null);
     }
 
-    private void SessionTabs_DataContextChanged(
-        object sender, DependencyPropertyChangedEventArgs e)
+    private void SessionTabs_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsLoaded)
             AttachViewModel(e.NewValue as MainViewModel);
@@ -53,8 +54,7 @@ public partial class SessionTabs : UserControl
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
 
-    private void ViewModel_PropertyChanged(
-        object? sender, PropertyChangedEventArgs e)
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ActiveSession))
             ScrollToActiveTab();
@@ -75,8 +75,7 @@ public partial class SessionTabs : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    private void TabScrollViewer_PreviewMouseWheel(
-        object sender, MouseWheelEventArgs e)
+    private void TabScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (TabScrollViewer.ScrollableWidth <= 0)
             return;
@@ -84,6 +83,44 @@ public partial class SessionTabs : UserControl
         double offset = TabScrollViewer.HorizontalOffset - e.Delta;
 
         TabScrollViewer.ScrollToHorizontalOffset(offset);
+
+        e.Handled = true;
+    }
+
+    private void SessionTab_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Border { DataContext: RecordingSession session })
+            return;
+
+        if (viewModel == null)
+            return;
+
+        // Middle-click closes the selected tab
+
+        if (e.ChangedButton == MouseButton.Middle)
+        {
+            viewModel.CloseSessionCommand.Execute(session);
+
+            e.Handled = true;
+            return;
+        }
+
+        if (e.ChangedButton != MouseButton.Left)
+            return;
+
+        // Double-click renames the recording
+
+        if (e.ClickCount == 2)
+        {
+            viewModel.RenameSessionCommand.Execute(session);
+
+            e.Handled = true;
+            return;
+        }
+
+        // Single-click switches recordings
+
+        viewModel.SwitchSessionCommand.Execute(session);
 
         e.Handled = true;
     }

@@ -9,13 +9,19 @@ public partial class SessionManager : ObservableObject
     private readonly SessionStorageService storage;
 
     public ObservableCollection<RecordingSession> Sessions { get; } = new();
+    public ObservableCollection<RecordingSession> ClosedSessions { get; } = new();
 
     [ObservableProperty]
     private RecordingSession? activeSession;
 
-    partial void OnActiveSessionChanged(
-    RecordingSession? oldValue,
-    RecordingSession? newValue)
+    public SessionManager(SessionStorageService storage)
+    {
+        this.storage = storage;
+    }
+
+    // Active tab highlighting
+
+    partial void OnActiveSessionChanged(RecordingSession? oldValue, RecordingSession? newValue)
     {
         if (oldValue != null)
             oldValue.IsActive = false;
@@ -24,21 +30,24 @@ public partial class SessionManager : ObservableObject
             newValue.IsActive = true;
     }
 
-    public SessionManager(SessionStorageService storage)
-    {
-        this.storage = storage;
-    }
-
-    // Restore previous sessions
+    // Restore sessions
 
     public void Initialise()
     {
-        if (Sessions.Count > 0)
+        if (Sessions.Count > 0 || ClosedSessions.Count > 0)
             return;
 
         foreach (var session in storage.LoadSessions())
         {
-            Sessions.Add(session);
+            if (session.IsOpen || session.RequiresRecovery)
+            {
+                session.IsOpen = true;
+                Sessions.Add(session);
+            }
+            else
+            {
+                ClosedSessions.Add(session);
+            }
         }
 
         if (Sessions.Count == 0)
@@ -50,13 +59,12 @@ public partial class SessionManager : ObservableObject
         ActiveSession = Sessions[0];
     }
 
-    // Create new recording
+    // Create recording
 
     public RecordingSession CreateSession()
     {
         if (Sessions.Any(session => session.IsRecording))
-            throw new InvalidOperationException(
-                "Stop the current recording before creating another.");
+            throw new InvalidOperationException("Stop recording before creating another session.");
 
         if (ActiveSession != null)
             storage.SaveMetadata(ActiveSession);
@@ -88,7 +96,80 @@ public partial class SessionManager : ObservableObject
         ActiveSession = session;
     }
 
-    // Next recording
+    // Close recording without deleting audio
+
+    public void CloseSession(RecordingSession session)
+    {
+        if (!Sessions.Contains(session))
+            return;
+
+        if (Sessions.Any(item => item.IsRecording))
+            return;
+
+        int index = Sessions.IndexOf(session);
+
+        bool wasActive = session == ActiveSession;
+
+        session.IsOpen = false;
+
+        try
+        {
+            storage.SaveMetadata(session);
+        }
+        catch
+        {
+            session.IsOpen = true;
+            throw;
+        }
+
+        Sessions.Remove(session);
+
+        ClosedSessions.Add(session);
+
+        if (wasActive)
+        {
+            ActiveSession = Sessions.Count > 0
+                ? Sessions[Math.Min(index, Sessions.Count - 1)]
+                : null;
+        }
+
+        if (Sessions.Count == 0)
+            CreateSession();
+    }
+
+    // Reopen a closed recording
+
+    public void ReopenSession(RecordingSession session)
+    {
+        if (!ClosedSessions.Contains(session))
+            return;
+
+        if (Sessions.Any(item => item.IsRecording))
+            return;
+
+        if (ActiveSession != null)
+            storage.SaveMetadata(ActiveSession);
+
+        session.IsOpen = true;
+
+        try
+        {
+            storage.SaveMetadata(session);
+        }
+        catch
+        {
+            session.IsOpen = false;
+            throw;
+        }
+
+        ClosedSessions.Remove(session);
+
+        Sessions.Add(session);
+
+        ActiveSession = session;
+    }
+
+    // Next tab
 
     public void NextSession()
     {
@@ -96,12 +177,11 @@ public partial class SessionManager : ObservableObject
             return;
 
         int index = Sessions.IndexOf(ActiveSession);
-        int nextIndex = (index + 1) % Sessions.Count;
 
-        SwitchSession(Sessions[nextIndex]);
+        SwitchSession(Sessions[(index + 1) % Sessions.Count]);
     }
 
-    // Previous recording
+    // Previous tab
 
     public void PreviousSession()
     {
@@ -109,12 +189,11 @@ public partial class SessionManager : ObservableObject
             return;
 
         int index = Sessions.IndexOf(ActiveSession);
-        int previousIndex = (index - 1 + Sessions.Count) % Sessions.Count;
 
-        SwitchSession(Sessions[previousIndex]);
+        SwitchSession(Sessions[(index - 1 + Sessions.Count) % Sessions.Count]);
     }
 
-    // Persist all open sessions
+    // Persist open sessions
 
     public void SaveAllMetadata()
     {
@@ -124,13 +203,15 @@ public partial class SessionManager : ObservableObject
         }
     }
 
-    // Generate unique untitled names
+    // Generate unique recording name
 
     private string GetNextSessionName()
     {
         int number = 1;
 
-        while (Sessions.Any(session => session.Name == $"Untitled {number}"))
+        var allSessions = Sessions.Concat(ClosedSessions);
+
+        while (allSessions.Any(session => session.Name == $"Untitled {number}"))
         {
             number++;
         }

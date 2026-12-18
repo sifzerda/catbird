@@ -48,6 +48,20 @@
                               InputGestureText="Ctrl+N"
                               Command="{Binding NewSessionCommand}"/>
 
+                    <MenuItem Header="Rename Recording..."
+          InputGestureText="F2"
+          Command="{Binding RenameSessionCommand}"/>
+
+                    <MenuItem Header="Close Recording"
+          InputGestureText="Ctrl+W"
+          Command="{Binding CloseSessionCommand}"/>
+
+                    <MenuItem Header="Reopen Closed Recording"
+          InputGestureText="Ctrl+Shift+T"
+          Command="{Binding ReopenClosedSessionCommand}"/>
+
+                    <Separator/>
+
                     <MenuItem Header="Open..."
                               InputGestureText="Ctrl+O"
                               IsEnabled="False"/>

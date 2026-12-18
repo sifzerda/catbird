@@ -85,6 +85,12 @@
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal">
 
+                <TextBlock Text="{Binding ActiveSession.AudioFileSizeText}"
+           ToolTip="Internal audio storage"
+           Style="{StaticResource StatusText}"/>
+
+                <Border Style="{StaticResource StatusDivider}"/>
+
                 <TextBlock Text="{Binding SampleRate, StringFormat={}{0:N0} Hz}"
                            Style="{StaticResource StatusText}"/>
 

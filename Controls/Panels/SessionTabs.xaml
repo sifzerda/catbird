@@ -7,81 +7,67 @@
 
         <!-- Recording tab -->
 
-        <Style x:Key="SessionTabButton" TargetType="Button">
+        <Style x:Key="SessionTab" TargetType="Border">
 
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="MinWidth" Value="135"/>
-            <Setter Property="MaxWidth" Value="240"/>
+            <Setter Property="MinWidth" Value="140"/>
             <Setter Property="Height" Value="38"/>
-            <Setter Property="Padding" Value="14,0"/>
             <Setter Property="Margin" Value="0,0,2,0"/>
+            <Setter Property="CornerRadius" Value="5,5,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="BorderThickness" Value="0,0,0,2"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
 
-            <Setter Property="Template">
-                <Setter.Value>
+            <Style.Triggers>
 
-                    <ControlTemplate TargetType="Button">
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background"
+                            Value="{DynamicResource ButtonHoverBrush}"/>
+                </Trigger>
 
-                        <Grid>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
 
-                            <Border x:Name="TabBackground"
-                                    Background="{TemplateBinding Background}"
-                                    Padding="{TemplateBinding Padding}"
-                                    CornerRadius="5,5,0,0">
+                    <Setter Property="Background"
+                            Value="{DynamicResource ElevatedBrush}"/>
 
-                                <ContentPresenter
-                                    HorizontalAlignment="Left"
-                                    VerticalAlignment="Center"/>
+                    <Setter Property="BorderBrush"
+                            Value="{DynamicResource AccentBrush}"/>
 
-                            </Border>
+                </DataTrigger>
 
-                            <Border x:Name="ActiveIndicator"
-                                    Height="2"
-                                    Background="{DynamicResource AccentBrush}"
-                                    VerticalAlignment="Bottom"
-                                    Visibility="Collapsed"/>
+            </Style.Triggers>
 
-                        </Grid>
+        </Style>
 
-                        <ControlTemplate.Triggers>
+        <!-- Close button -->
 
-                            <Trigger Property="IsMouseOver" Value="True">
+        <Style x:Key="CloseTabButton"
+               TargetType="Button"
+               BasedOn="{StaticResource IconButton}">
 
-                                <Setter TargetName="TabBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource ButtonHoverBrush}"/>
+            <Setter Property="Width" Value="23"/>
+            <Setter Property="Height" Value="23"/>
+            <Setter Property="MinHeight" Value="23"/>
+            <Setter Property="Margin" Value="10,0,7,0"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
 
-                            </Trigger>
+            <Style.Triggers>
 
-                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                <Trigger Property="IsMouseOver" Value="True">
 
-                                <Setter TargetName="TabBackground"
-                                        Property="Background"
-                                        Value="{DynamicResource ElevatedBrush}"/>
+                    <Setter Property="Background"
+                            Value="{DynamicResource ButtonHoverBrush}"/>
 
-                                <Setter TargetName="ActiveIndicator"
-                                        Property="Visibility"
-                                        Value="Visible"/>
+                    <Setter Property="Foreground"
+                            Value="{DynamicResource TextPrimaryBrush}"/>
 
-                                <Setter Property="Foreground"
-                                        Value="{DynamicResource TextPrimaryBrush}"/>
+                </Trigger>
 
-                            </DataTrigger>
-
-                        </ControlTemplate.Triggers>
-
-                    </ControlTemplate>
-
-                </Setter.Value>
-            </Setter>
+            </Style.Triggers>
 
         </Style>
 
     </UserControl.Resources>
-
-    <!-- Tab bar -->
 
     <Border Background="{StaticResource SurfaceBrush}"
             BorderBrush="{StaticResource BorderBrush}"
@@ -108,9 +94,7 @@
                     <ItemsControl.ItemsPanel>
 
                         <ItemsPanelTemplate>
-
                             <StackPanel Orientation="Horizontal"/>
-
                         </ItemsPanelTemplate>
 
                     </ItemsControl.ItemsPanel>
@@ -119,31 +103,74 @@
 
                         <DataTemplate>
 
-                            <Button Style="{StaticResource SessionTabButton}"
-                                    ToolTip="{Binding Name}"
-                                    Command="{Binding DataContext.SwitchSessionCommand,
-                                        RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}">
+                            <Border Style="{StaticResource SessionTab}"
+                                    MouseDown="SessionTab_MouseDown">
 
-                                <StackPanel Orientation="Horizontal">
+                                <Border.ToolTip>
+
+                                    <StackPanel>
+
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="Black"/>
+
+                                        <TextBlock Text="{Binding AudioFileSizeText}"
+                                                   Foreground="Black"
+                                                   Margin="0,4,0,0"/>
+
+                                        <TextBlock Text="Double-click to rename"
+                                                   Foreground="Black"
+                                                   FontSize="11"
+                                                   Margin="0,6,0,0"/>
+
+                                    </StackPanel>
+
+                                </Border.ToolTip>
+
+                                <Grid>
+
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Recording icon -->
 
                                     <md:PackIcon Kind="Waveform"
                                                  Width="17"
                                                  Height="17"
                                                  Foreground="{StaticResource AccentBrush}"
                                                  VerticalAlignment="Center"
-                                                 Margin="0,0,9,0"/>
+                                                 Margin="12,0,8,0"/>
 
-                                    <TextBlock Text="{Binding TabTitle}"
-                                               Foreground="{Binding Foreground,
-                                                   RelativeSource={RelativeSource AncestorType=Button}}"
+                                    <!-- Recording name -->
+
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding TabTitle}"
                                                FontSize="12"
+                                               VerticalAlignment="Center"
                                                MaxWidth="175"
                                                TextTrimming="CharacterEllipsis"/>
 
-                                </StackPanel>
+                                    <!-- Close -->
 
-                            </Button>
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource CloseTabButton}"
+                                            Command="{Binding DataContext.CloseSessionCommand,
+                                                RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="Close Recording (Ctrl+W)">
+
+                                        <md:PackIcon Kind="Close"
+                                                     Width="15"
+                                                     Height="15"/>
+
+                                    </Button>
+
+                                </Grid>
+
+                            </Border>
 
                         </DataTemplate>
 
