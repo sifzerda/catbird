@@ -1,9 +1,10 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Carbon.Models;
-using Carbon.Utilities;
+using Carbon.Services.Audio;
 using Carbon.ViewModels;
 using SkiaSharp.Views.Desktop;
 
@@ -11,11 +12,14 @@ namespace Carbon.Controls.Workspace;
 
 public partial class AudioWorkspace : UserControl
 {
+    private readonly WaveformDataService waveformService = new();
+    private readonly AudioStorageService storageService = new();
+
     private WaveformRenderer? renderer;
-    private AudioBuffer? audio;
+    private WaveformData? audio;
     private MainViewModel? viewModel;
 
-    private AudioBuffer? demoAudio;
+    private CancellationTokenSource? loadCancellation;
 
     private bool isSelecting;
     private double selectionAnchor;
@@ -31,36 +35,40 @@ public partial class AudioWorkspace : UserControl
 
     // Initialisation
 
-    private void AudioWorkspace_Loaded(object sender, RoutedEventArgs e)
+    private async void AudioWorkspace_Loaded(
+        object sender, RoutedEventArgs e)
     {
         renderer ??= new WaveformRenderer();
 
         AttachViewModel(DataContext as MainViewModel);
 
-        LoadActiveSession();
+        await LoadActiveSessionAsync();
     }
 
-    private void AudioWorkspace_Unloaded(object sender, RoutedEventArgs e)
+    private void AudioWorkspace_Unloaded(
+        object sender, RoutedEventArgs e)
     {
+        loadCancellation?.Cancel();
+
         AttachViewModel(null);
 
         renderer?.Dispose();
         renderer = null;
 
         audio = null;
-        demoAudio = null;
     }
 
-    private void AudioWorkspace_DataContextChanged(
-        object sender, DependencyPropertyChangedEventArgs e)
+    private async void AudioWorkspace_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (!IsLoaded)
             return;
 
         AttachViewModel(e.NewValue as MainViewModel);
 
-        LoadActiveSession();
+        await LoadActiveSessionAsync();
     }
+
+    // Connect ViewModel events
 
     private void AttachViewModel(MainViewModel? nextViewModel)
     {
@@ -68,18 +76,36 @@ public partial class AudioWorkspace : UserControl
             return;
 
         if (viewModel != null)
+        {
             viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+            viewModel.AudioChanged -= ViewModel_AudioChanged;
+        }
 
         viewModel = nextViewModel;
 
         if (viewModel != null)
+        {
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
+            viewModel.AudioChanged += ViewModel_AudioChanged;
+        }
     }
 
-    // Session loading
-
-    private void LoadActiveSession()
+    private async void ViewModel_AudioChanged(
+        object? sender, EventArgs e)
     {
+        await LoadActiveSessionAsync();
+    }
+
+    // Load audio from disk
+
+    private async Task LoadActiveSessionAsync()
+    {
+        loadCancellation?.Cancel();
+
+        using var cancellation = new CancellationTokenSource();
+
+        loadCancellation = cancellation;
+
         isSelecting = false;
 
         if (WaveformCanvas.IsMouseCaptured)
@@ -89,46 +115,113 @@ public partial class AudioWorkspace : UserControl
 
         renderer?.InvalidateCache();
 
-        if (viewModel?.ActiveSession == null)
-        {
-            WaveformCanvas.InvalidateVisual();
-            return;
-        }
-
-        var session = viewModel.ActiveSession;
-
-        if (session.IsDemo)
-        {
-            demoAudio ??= DemoAudioGenerator.Generate();
-
-            audio = demoAudio;
-
-            viewModel.Duration = audio.Duration;
-            viewModel.SampleRate = audio.SampleRate;
-            viewModel.Channels = 2;
-            viewModel.HasAudio = true;
-            viewModel.StatusMessage = "Demo audio loaded";
-        }
-        else
-        {
-            viewModel.HasAudio = false;
-
-            viewModel.StatusMessage = session.HasAudio
-                ? "Audio loading pending"
-                : "Ready";
-        }
-
         WaveformCanvas.InvalidateVisual();
+
+        var vm = viewModel;
+
+        try
+        {
+            if (vm?.ActiveSession == null)
+                return;
+
+            var session = vm.ActiveSession;
+
+            vm.HasAudio = false;
+
+            if (!File.Exists(session.AudioPath))
+            {
+                vm.StatusMessage = session.HasAudio
+                    ? "Recording file missing"
+                    : "Ready";
+
+                return;
+            }
+
+            storageService.RefreshSession(session);
+
+            if (!session.HasAudio)
+            {
+                vm.Duration = TimeSpan.Zero;
+                vm.StatusMessage = "Empty recording";
+                return;
+            }
+
+            vm.StatusMessage = "Loading waveform...";
+
+            var format = storageService.GetFormat(session);
+
+            var result = await waveformService.LoadAsync(
+                session.AudioPath,
+                format,
+                cancellation.Token);
+
+            if (cancellation.IsCancellationRequested ||
+                vm.ActiveSession != session ||
+                viewModel != vm)
+            {
+                return;
+            }
+
+            audio = result;
+
+            vm.Duration = result.Duration;
+            vm.SampleRate = result.SampleRate;
+            vm.Channels = session.Channels;
+            vm.HasAudio = result.TotalFrames > 0;
+
+            // Keep restored positions inside the recording
+
+            vm.CurrentPosition = ClampTime(
+                session.CurrentPosition, result.Duration);
+
+            vm.SelectionStart = ClampTime(
+                session.SelectionStart, result.Duration);
+
+            vm.SelectionEnd = ClampTime(
+                session.SelectionEnd, result.Duration);
+
+            vm.StatusMessage = storageService.GetIncompleteBytes(session) > 0
+                ? "Incomplete final frame detected"
+                : "Ready";
+
+            renderer?.InvalidateCache();
+
+            WaveformCanvas.InvalidateVisual();
+        }
+        catch (OperationCanceledException)
+        {
+            // Another recording was selected.
+        }
+        catch (Exception ex)
+        {
+            if (!cancellation.IsCancellationRequested && vm != null)
+            {
+                vm.StatusMessage = $"Unable to load audio: {ex.Message}";
+                vm.HasAudio = false;
+            }
+        }
+        finally
+        {
+            if (loadCancellation == cancellation)
+                loadCancellation = null;
+        }
     }
 
-    // ViewModel changes
+    private static TimeSpan ClampTime(TimeSpan value, TimeSpan duration)
+    {
+        long ticks = Math.Clamp(value.Ticks, 0L, duration.Ticks);
 
-    private void ViewModel_PropertyChanged(
+        return TimeSpan.FromTicks(ticks);
+    }
+
+    // Update workspace
+
+    private async void ViewModel_PropertyChanged(
         object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ActiveSession))
         {
-            LoadActiveSession();
+            await LoadActiveSessionAsync();
             return;
         }
 
@@ -140,7 +233,7 @@ public partial class AudioWorkspace : UserControl
         }
     }
 
-    // Rendering
+    // Render waveform
 
     private void WaveformCanvas_PaintSurface(
         object? sender, SKPaintSurfaceEventArgs e)
@@ -248,11 +341,10 @@ public partial class AudioWorkspace : UserControl
             return;
 
         viewModel.SelectionStart = TimeSpan.FromSeconds(Math.Min(selectionAnchor, time));
-
         viewModel.SelectionEnd = TimeSpan.FromSeconds(Math.Max(selectionAnchor, time));
     }
 
-    // Convert mouse position into audio time
+    // Convert mouse coordinates to original audio frames
 
     private double GetTimeFromPosition(double x)
     {
@@ -266,7 +358,7 @@ public partial class AudioWorkspace : UserControl
 
         double ratio = Math.Clamp((x - WaveformRenderer.LabelWidth) / width, 0, 1);
 
-        long frame = (long)Math.Round(ratio * audio.FrameCount);
+        long frame = (long)Math.Round(ratio * audio.TotalFrames);
 
         return (double)frame / audio.SampleRate;
     }

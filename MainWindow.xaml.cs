@@ -1,7 +1,8 @@
-﻿using System.ComponentModel;
+﻿using Carbon.Utilities;
+using Carbon.ViewModels;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
-using Carbon.ViewModels;
 
 namespace Carbon;
 
@@ -19,7 +20,34 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
+
     }
+
+#if DEBUG
+
+    private static void RunAudioStorageTest()
+    {
+        try
+        {
+            string result = AudioStorageTest.Run();
+
+            MessageBox.Show(
+                result,
+                "Carbon - Audio Storage Test",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                ex.ToString(),
+                "Carbon - Audio Storage Test Failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+#endif
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
@@ -39,6 +67,18 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
+        if (viewModel.IsGeneratingTestAudio)
+        {
+            e.Cancel = true;
+
+            MessageBox.Show(
+                "Please wait for the test recording to finish.",
+                "Carbon",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+
+            return;
+        }
         try
         {
             viewModel.SaveSessions();

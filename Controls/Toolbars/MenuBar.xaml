@@ -173,6 +173,42 @@
 
                 </MenuItem>
 
+                <!-- Development tools -->
+
+                <MenuItem Header="_Development">
+
+                    <MenuItem Header="Generate 10 Seconds"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="10"/>
+
+                    <MenuItem Header="Generate 30 Seconds"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="30"/>
+
+                    <MenuItem Header="Generate 1 Minute"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="60"/>
+
+                    <MenuItem Header="Generate 5 Minutes"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="300"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Generate 30 Minutes (691 MB)"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="1800"/>
+
+                    <MenuItem Header="Generate 1 Hour (1.38 GB)"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="3600"/>
+
+                    <MenuItem Header="Generate 2 Hours (2.76 GB)"
+              Command="{Binding GenerateTestAudioCommand}"
+              CommandParameter="7200"/>
+
+                </MenuItem>
+
                 <!-- Help -->
 
                 <MenuItem Header="_Help">

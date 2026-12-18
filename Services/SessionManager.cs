@@ -36,28 +36,15 @@ public partial class SessionManager : ObservableObject
         if (Sessions.Count > 0)
             return;
 
-        // Temporary demonstration session
-
-        var demoMetadata = new RecordingSessionMetadata
-        {
-            Name = "Demo Audio",
-            SampleRate = 48000,
-            Channels = 2,
-            FrameCount = 48000L * 30
-        };
-
-        var demoSession = new RecordingSession(demoMetadata, string.Empty)
-        {
-            IsDemo = true
-        };
-
-        Sessions.Add(demoSession);
-
-        // Restore actual sessions
-
         foreach (var session in storage.LoadSessions())
         {
             Sessions.Add(session);
+        }
+
+        if (Sessions.Count == 0)
+        {
+            CreateSession();
+            return;
         }
 
         ActiveSession = Sessions[0];

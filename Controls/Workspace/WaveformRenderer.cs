@@ -77,7 +77,7 @@ public sealed class WaveformRenderer : IDisposable
         SKCanvas canvas,
         float width,
         float height,
-        AudioBuffer? audio,
+        WaveformData? audio,
         double cursorPosition,
         double selectionStart,
         double selectionEnd)
@@ -87,7 +87,7 @@ public sealed class WaveformRenderer : IDisposable
         if (width <= LabelWidth || height <= TimelineHeight + 40)
             return;
 
-        if (audio == null || audio.FrameCount == 0)
+        if (audio == null || audio.TotalFrames == 0 || audio.PeakCount == 0)
         {
             DrawEmptyState(canvas, width, height);
             return;
@@ -100,8 +100,8 @@ public sealed class WaveformRenderer : IDisposable
 
         // Build or reuse cached peaks
 
-        leftCache.Build(audio.LeftChannel, columns, 0, audio.FrameCount);
-        rightCache.Build(audio.RightChannel, columns, 0, audio.FrameCount);
+        leftCache.Build(audio.LeftChannel, columns, 0, audio.PeakCount);
+        rightCache.Build(audio.RightChannel, columns, 0, audio.PeakCount);
 
         // Timeline
         DrawTimeline(canvas, width, height, audio.DurationSeconds);
@@ -297,27 +297,38 @@ public sealed class WaveformRenderer : IDisposable
         canvas.DrawLine(x2, TimelineHeight, x2, height, selectionEdgePaint);
     }
 
+    private static SKPath CreateCursorMarker()
+    {
+        using var builder = new SKPathBuilder();
+
+        builder.MoveTo(-5, -8);
+        builder.LineTo(5, -8);
+        builder.LineTo(0, 0);
+        builder.Close();
+
+        return builder.Detach();
+    }
+
     // Playback cursor
 
     private void DrawCursor(
-    SKCanvas canvas,
-    float width,
-    float height,
-    double duration,
-    double position)
+        SKCanvas canvas,
+        float width,
+        float height,
+        double duration,
+        double position)
     {
         float x = LabelWidth + (float)(position / duration * width);
 
         canvas.DrawLine(x, TimelineHeight, x, height, cursorPaint);
 
-        cursorMarker.Reset();
+        canvas.Save();
 
-        cursorMarker.MoveTo(x - 5, TimelineHeight - 8);
-        cursorMarker.LineTo(x + 5, TimelineHeight - 8);
-        cursorMarker.LineTo(x, TimelineHeight);
-        cursorMarker.Close();
+        canvas.Translate(x, TimelineHeight);
 
         canvas.DrawPath(cursorMarker, cursorPaint);
+
+        canvas.Restore();
     }
 
     // Timeline formatting
@@ -343,7 +354,7 @@ public sealed class WaveformRenderer : IDisposable
         rightCache.Invalidate();
     }
 
-    private readonly SKPath cursorMarker = new();
+    private readonly SKPath cursorMarker = CreateCursorMarker();
 
     // Release native graphics resources
 

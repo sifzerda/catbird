@@ -1,0 +1,78 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using Carbon.Models;
+
+namespace Carbon.Services.Audio;
+
+public sealed class AudioFileWriter : IDisposable
+{
+    private readonly FileStream stream;
+
+    private bool disposed;
+
+    public AudioFormat Format { get; }
+
+    public long FramesWritten { get; private set; }
+
+    public long BytesWritten => Format.GetByteOffset(FramesWritten);
+
+    public TimeSpan Duration => Format.GetDuration(FramesWritten);
+
+    public AudioFileWriter(string filePath, AudioFormat format)
+    {
+        Format = format;
+
+        string? directory = Path.GetDirectoryName(filePath);
+
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        stream = new FileStream(
+            filePath,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.Read,
+            65536,
+            FileOptions.SequentialScan);
+    }
+
+    // Write interleaved audio samples
+
+    public void Write(ReadOnlySpan<float> samples)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+
+        if (samples.IsEmpty)
+            return;
+
+        if (samples.Length % Format.Channels != 0)
+            throw new ArgumentException("Incomplete audio frame.", nameof(samples));
+
+        ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(samples);
+
+        stream.Write(bytes);
+
+        FramesWritten += samples.Length / Format.Channels;
+    }
+
+    // Flush buffered audio
+
+    public void Flush(bool flushToDisk = false)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+
+        stream.Flush(flushToDisk);
+    }
+
+    // Release file handle
+
+    public void Dispose()
+    {
+        if (disposed)
+            return;
+
+        disposed = true;
+
+        stream.Dispose();
+    }
+}

@@ -86,7 +86,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void NewSession()
     {
-        if (IsRecording || IsPlaying)
+        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
             return;
 
         SaveWorkspaceState();
@@ -99,7 +99,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void SwitchSession(RecordingSession? session)
     {
-        if (session == null || IsRecording || IsPlaying)
+        if (session == null || IsRecording || IsPlaying || IsGeneratingTestAudio)
             return;
 
         if (session == ActiveSession)
@@ -115,7 +115,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void NextSession()
     {
-        if (IsRecording || IsPlaying)
+        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
             return;
 
         SaveWorkspaceState();
@@ -128,7 +128,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void PreviousSession()
     {
-        if (IsRecording || IsPlaying)
+        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
             return;
 
         SaveWorkspaceState();
