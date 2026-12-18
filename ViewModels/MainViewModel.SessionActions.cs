@@ -137,4 +137,59 @@ public partial class MainViewModel
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }
+
+    // Recording storage directory
+
+    public string SessionStorageDirectory =>
+        sessionStorage.SessionsDirectory;
+
+    // Open recording manager
+
+    [RelayCommand]
+    private void OpenRecordingManager()
+    {
+        if (IsSessionBusy)
+            return;
+
+        SaveWorkspaceState();
+
+        var window = new RecordingManagerWindow(this)
+        {
+            Owner = Application.Current.MainWindow
+        };
+
+        window.ShowDialog();
+    }
+
+    // Open a recording from the manager
+
+    public bool OpenManagedRecording(RecordingSession session)
+    {
+        if (IsSessionBusy)
+            return false;
+
+        try
+        {
+            SaveWorkspaceState();
+
+            if (session.IsOpen)
+            {
+                sessionManager.SwitchSession(session);
+            }
+            else
+            {
+                sessionManager.ReopenSession(session);
+            }
+
+            return ActiveSession == session;
+        }
+        catch (Exception ex) when (
+            ex is IOException ||
+            ex is UnauthorizedAccessException)
+        {
+            ShowSessionError(ex);
+
+            return false;
+        }
+    }
 }

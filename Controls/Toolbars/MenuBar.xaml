@@ -60,6 +60,10 @@
           InputGestureText="Ctrl+Shift+T"
           Command="{Binding ReopenClosedSessionCommand}"/>
 
+                    <MenuItem Header="Recording Manager..."
+          InputGestureText="Ctrl+M"
+          Command="{Binding OpenRecordingManagerCommand}"/>
+
                     <Separator/>
 
                     <MenuItem Header="Open..."
@@ -239,16 +243,38 @@
 
             <!-- Settings -->
 
-            <Button Grid.Column="2"
-                    Style="{StaticResource IconButton}"
-                    ToolTip="Settings"
-                    IsEnabled="False">
+            <!-- Application tools -->
 
-                <md:PackIcon Kind="Cog"
-                             Width="19"
-                             Height="19"/>
+            <StackPanel Grid.Column="2"
+            Orientation="Horizontal"
+            VerticalAlignment="Center">
 
-            </Button>
+                <!-- Recording manager -->
+
+                <Button Style="{StaticResource IconButton}"
+            Command="{Binding OpenRecordingManagerCommand}"
+            ToolTip="Recording Manager (Ctrl+M)">
+
+                    <md:PackIcon Kind="FolderMusicOutline"
+                     Width="20"
+                     Height="20"
+                     Foreground="{StaticResource TextSecondaryBrush}"/>
+
+                </Button>
+
+                <!-- Settings -->
+
+                <Button Style="{StaticResource IconButton}"
+            ToolTip="Settings"
+            IsEnabled="False">
+
+                    <md:PackIcon Kind="Cog"
+                     Width="19"
+                     Height="19"/>
+
+                </Button>
+
+            </StackPanel>
 
         </Grid>
 

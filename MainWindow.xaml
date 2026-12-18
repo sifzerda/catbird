@@ -23,6 +23,10 @@
                     Modifiers="Control"
                     Command="{Binding NewSessionCommand}"/>
 
+        <KeyBinding Key="M"
+            Modifiers="Control"
+            Command="{Binding OpenRecordingManagerCommand}"/>
+
         <KeyBinding Key="Tab"
                     Modifiers="Control"
                     Command="{Binding NextSessionCommand}"/>
