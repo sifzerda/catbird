@@ -1,9 +1,9 @@
 using System.IO;
-using Carbon.Models;
-using Carbon.Utilities;
-using Carbon.Services.Audio;
+using Catbird.Models;
+using Catbird.Utilities;
+using Catbird.Services.Audio;
 
-namespace Carbon.Utilities;
+namespace Catbird.Utilities;
 
 public static class AudioStorageTest
 {
@@ -11,7 +11,7 @@ public static class AudioStorageTest
     {
         string directory = Path.Combine(
             Path.GetTempPath(),
-            "CarbonStorageTest",
+            "CatbirdStorageTest",
             Guid.NewGuid().ToString("N"));
 
         Directory.CreateDirectory(directory);

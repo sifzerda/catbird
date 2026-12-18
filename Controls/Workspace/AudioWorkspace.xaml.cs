@@ -3,12 +3,12 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Carbon.Models;
-using Carbon.Services.Audio;
-using Carbon.ViewModels;
+using Catbird.Models;
+using Catbird.Services.Audio;
+using Catbird.ViewModels;
 using SkiaSharp.Views.Desktop;
 
-namespace Carbon.Controls.Workspace;
+namespace Catbird.Controls.Workspace;
 
 public partial class AudioWorkspace : UserControl
 {

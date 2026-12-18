@@ -1,6 +1,6 @@
-﻿using System.Windows;
+using System.Windows;
 
-namespace Carbon;
+namespace Catbird;
 
 public partial class App : Application
 {

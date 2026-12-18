@@ -3,9 +3,9 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Carbon.Models;
+using Catbird.Models;
 
-namespace Carbon.ViewModels;
+namespace Catbird.ViewModels;
 
 public partial class RecordingManagerViewModel : ObservableObject
 {

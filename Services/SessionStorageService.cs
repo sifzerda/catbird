@@ -1,8 +1,8 @@
 using System.IO;
 using System.Text.Json;
-using Carbon.Models;
+using Catbird.Models;
 
-namespace Carbon.Services;
+namespace Catbird.Services;
 
 public sealed class SessionStorageService
 {
@@ -20,7 +20,7 @@ public sealed class SessionStorageService
         string appData = Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData);
 
-        SessionsDirectory = Path.Combine(appData, "Carbon", "Sessions");
+        SessionsDirectory = Path.Combine(appData, "Catbird", "Sessions");
 
         Directory.CreateDirectory(SessionsDirectory);
     }

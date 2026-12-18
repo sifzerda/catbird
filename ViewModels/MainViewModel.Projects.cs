@@ -1,11 +1,11 @@
 using System.IO;
 using System.Windows;
-using Carbon.Services;
+using Catbird.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 
-namespace Carbon.ViewModels;
+namespace Catbird.ViewModels;
 
 public partial class MainViewModel
 {
@@ -43,7 +43,7 @@ public partial class MainViewModel
         {
             MessageBox.Show(
                 "This recording contains no audio.",
-                "Carbon",
+                "Catbird",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
 
@@ -56,9 +56,9 @@ public partial class MainViewModel
         {
             var dialog = new SaveFileDialog
             {
-                Title = "Save Carbon Project",
-                Filter = "Carbon Project (*.carbon)|*.carbon",
-                DefaultExt = ".carbon",
+                Title = "Save Catbird Project",
+                Filter = "Catbird Project (*.catbird)|*.catbird",
+                DefaultExt = ".catbird",
                 AddExtension = true,
                 OverwritePrompt = true,
                 FileName = GetSafeProjectName(session.Name)
@@ -81,16 +81,16 @@ public partial class MainViewModel
             if (fullPath.StartsWith(sessionRoot, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(
-                    "Choose a location outside Carbon's internal session storage.");
+                    "Choose a location outside Catbird's internal session storage.");
             }
 
             if (!string.Equals(
                 Path.GetExtension(fullPath),
-                ".carbon",
+                ".catbird",
                 StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(
-                    "Carbon projects must use the .carbon extension.");
+                    "Catbird projects must use the .catbird extension.");
             }
 
             IsProjectBusy = true;
@@ -116,7 +116,7 @@ public partial class MainViewModel
 
             MessageBox.Show(
                 ex.Message,
-                "Carbon - Save Error",
+                "Catbird - Save Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 
@@ -138,8 +138,10 @@ public partial class MainViewModel
 
         var dialog = new OpenFileDialog
         {
-            Title = "Open Carbon Project",
-            Filter = "Carbon Project (*.carbon)|*.carbon",
+            Title = "Open Catbird Project",
+            Filter = "Supported Projects (*.catbird;*.carbon)|*.catbird;*.carbon|" +
+                     "Catbird Project (*.catbird)|*.catbird|" +
+                     "Legacy Carbon Project (*.carbon)|*.carbon",
             CheckFileExists = true,
             Multiselect = false
         };
@@ -167,7 +169,7 @@ public partial class MainViewModel
 
             MessageBox.Show(
                 ex.Message,
-                "Carbon - Open Error",
+                "Catbird - Open Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Carbon.Models;
+using Catbird.Models;
 
-namespace Carbon.Services;
+namespace Catbird.Services;
 
 public partial class SessionManager : ObservableObject
 {
@@ -219,7 +219,7 @@ public partial class SessionManager : ObservableObject
         return $"Untitled {number}";
     }
 
-    // Import a saved Carbon project
+    // Import a saved Catbird project
 
     public void ImportSession(RecordingSession session)
     {

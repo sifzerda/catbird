@@ -2,9 +2,9 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Carbon.Services.Audio;
+using Catbird.Services.Audio;
 
-namespace Carbon.ViewModels;
+namespace Catbird.ViewModels;
 
 public partial class MainViewModel
 {
@@ -43,7 +43,7 @@ public partial class MainViewModel
             session.BitsPerSample = 32;
             session.HasUnsavedChanges = true;
 
-            ApplicationTitle = $"{session.Name} - Carbon";
+            ApplicationTitle = $"{session.Name} - Catbird";
 
             sessionStorage.SaveMetadata(session);
 
@@ -86,7 +86,7 @@ public partial class MainViewModel
 
             MessageBox.Show(
                 ex.Message,
-                "Carbon - Test Recording",
+                "Catbird - Test Recording",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

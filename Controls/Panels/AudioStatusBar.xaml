@@ -1,4 +1,4 @@
-<UserControl x:Class="Carbon.Controls.Panels.AudioStatusBar"
+<UserControl x:Class="Catbird.Controls.Panels.AudioStatusBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -107,7 +107,7 @@
 
                 <Border Style="{StaticResource StatusDivider}"/>
 
-                <TextBlock Text="Carbon"
+                <TextBlock Text="Catbird"
                            Foreground="{StaticResource TextMutedBrush}"
                            FontSize="11"/>
 

@@ -3,10 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-using Carbon.Models;
-using Carbon.ViewModels;
+using Catbird.Models;
+using Catbird.ViewModels;
 
-namespace Carbon.Controls.Panels;
+namespace Catbird.Controls.Panels;
 
 public partial class SessionTabs : UserControl
 {

@@ -1,9 +1,9 @@
 using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
-using Carbon.Models;
+using Catbird.Models;
 
-namespace Carbon.Services;
+namespace Catbird.Services;
 
 public sealed class ProjectFileService
 {
@@ -27,7 +27,7 @@ public sealed class ProjectFileService
         if (session.FrameCount <= 0)
             throw new InvalidOperationException("The recording contains no audio.");
 
-        var project = CarbonProject.FromSession(session);
+        var project = CatbirdProject.FromSession(session);
 
         long expectedBytes = ValidateProject(project);
 
@@ -155,15 +155,15 @@ public sealed class ProjectFileService
         if (metadataEntry.Length > 1024 * 1024)
             throw new InvalidDataException("Project metadata is too large.");
 
-        CarbonProject project;
+        CatbirdProject project;
 
         await using (var metadataStream = metadataEntry.Open())
         {
-            project = await JsonSerializer.DeserializeAsync<CarbonProject>(
+            project = await JsonSerializer.DeserializeAsync<CatbirdProject>(
                 metadataStream,
                 JsonOptions,
                 cancellationToken)
-                ?? throw new InvalidDataException("Invalid Carbon project.");
+                ?? throw new InvalidDataException("Invalid Catbird project.");
         }
 
         long expectedBytes = ValidateProject(project);
@@ -287,10 +287,10 @@ public sealed class ProjectFileService
 
     // Validate project contents
 
-    private static long ValidateProject(CarbonProject project)
+    private static long ValidateProject(CatbirdProject project)
     {
-        if (project.Application != "Carbon")
-            throw new InvalidDataException("This is not a Carbon project.");
+        if (project.Application is not ("Catbird" or "Carbon"))
+            throw new InvalidDataException("This is not a valid Catbird project.");
 
         if (project.Version != 1)
             throw new InvalidDataException("Unsupported project version.");

@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Carbon.Models;
-using Carbon.Services;
+using Catbird.Models;
+using Catbird.Services;
 
-namespace Carbon.ViewModels;
+namespace Catbird.ViewModels;
 
 public partial class MainViewModel
 {
@@ -71,7 +71,7 @@ public partial class MainViewModel
         Duration = ActiveSession.Duration;
         HasAudio = ActiveSession.HasAudio;
 
-        ApplicationTitle = $"{ActiveSession.Name} - Carbon";
+        ApplicationTitle = $"{ActiveSession.Name} - Catbird";
 
         StatusMessage = ActiveSession.HasAudio
             ? "Session loaded"

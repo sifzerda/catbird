@@ -2,10 +2,10 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.Input;
-using Carbon.Models;
-using Carbon.Views;
+using Catbird.Models;
+using Catbird.Views;
 
-namespace Carbon.ViewModels;
+namespace Catbird.ViewModels;
 
 public partial class MainViewModel
 {
@@ -48,7 +48,7 @@ public partial class MainViewModel
             sessionStorage.SaveMetadata(session);
 
             if (session == ActiveSession)
-                ApplicationTitle = $"{session.Name} - Carbon";
+                ApplicationTitle = $"{session.Name} - Catbird";
 
             StatusMessage = "Recording renamed";
         }
@@ -79,7 +79,7 @@ public partial class MainViewModel
                 $"Keep \"{session.Name}\" for later?\n\n" +
                 "The recording will be closed and its audio retained on disk.\n\n" +
                 "Use File > Reopen Closed Recording to restore it.",
-                "Carbon - Close Recording",
+                "Catbird - Close Recording",
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Question,
                 MessageBoxResult.Cancel);
@@ -131,7 +131,7 @@ public partial class MainViewModel
         MessageBox.Show(
             Application.Current.MainWindow,
             ex.Message,
-            "Carbon - Recording Error",
+            "Catbird - Recording Error",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }

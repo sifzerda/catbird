@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Carbon.ViewModels;
+using Catbird.ViewModels;
 
-namespace Carbon.Views;
+namespace Catbird.Views;
 
 public partial class RecordingManagerWindow : Window
 {
@@ -55,7 +55,7 @@ public partial class RecordingManagerWindow : Window
             MessageBox.Show(
                 this,
                 "Select a recording first.",
-                "Carbon",
+                "Catbird",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
 

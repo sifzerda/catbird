@@ -1,4 +1,4 @@
-namespace Carbon.Models;
+namespace Catbird.Models;
 
 public interface IAudioSource : IDisposable
 {

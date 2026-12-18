@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace Carbon.Controls.Toolbars;
+namespace Catbird.Controls.Toolbars;
 
 public partial class DeviceToolbar : UserControl
 {

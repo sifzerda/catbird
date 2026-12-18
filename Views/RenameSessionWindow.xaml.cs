@@ -1,7 +1,7 @@
 using System.IO;
 using System.Windows;
 
-namespace Carbon.Views;
+namespace Catbird.Views;
 
 public partial class RenameSessionWindow : Window
 {

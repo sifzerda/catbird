@@ -1,7 +1,7 @@
-using Carbon.Models;
+using Catbird.Models;
 using SkiaSharp;
 
-namespace Carbon.Controls.Workspace;
+namespace Catbird.Controls.Workspace;
 
 public sealed class WaveformRenderer : IDisposable
 {

@@ -1,4 +1,4 @@
-namespace Carbon.Controls.Workspace;
+namespace Catbird.Controls.Workspace;
 
 public sealed class WaveformCache
 {

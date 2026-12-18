@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace Carbon.Controls.Panels;
+namespace Catbird.Controls.Panels;
 
 public partial class AudioStatusBar : UserControl
 {

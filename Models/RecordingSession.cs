@@ -1,7 +1,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Carbon.Models;
+namespace Catbird.Models;
 
 public partial class RecordingSession : ObservableObject
 {

@@ -1,6 +1,6 @@
-using Carbon.Models;
+using Catbird.Models;
 
-namespace Carbon.Services.Audio;
+namespace Catbird.Services.Audio;
 
 public sealed class TestRecordingService
 {

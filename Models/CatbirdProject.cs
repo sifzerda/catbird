@@ -1,10 +1,10 @@
-namespace Carbon.Models;
+namespace Catbird.Models;
 
-public sealed class CarbonProject
+public sealed class CatbirdProject
 {
     public int Version { get; set; } = 1;
 
-    public string Application { get; set; } = "Carbon";
+    public string Application { get; set; } = "Catbird";
 
     public string Name { get; set; } = "Untitled";
 
@@ -30,9 +30,9 @@ public sealed class CarbonProject
 
     public double ScrollPosition { get; set; }
 
-    public static CarbonProject FromSession(RecordingSession session)
+    public static CatbirdProject FromSession(RecordingSession session)
     {
-        return new CarbonProject
+        return new CatbirdProject
         {
             Name = session.Name,
 

@@ -1,9 +1,9 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
-using Carbon.ViewModels;
+using Catbird.ViewModels;
 
-namespace Carbon;
+namespace Catbird;
 
 public partial class MainWindow : Window
 {
@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         MessageBox.Show(
             this,
             $"Some previous sessions could not be restored.\n\n{details}",
-            "Carbon - Session Recovery",
+            "Catbird - Session Recovery",
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
     }
@@ -53,7 +53,7 @@ public partial class MainWindow : Window
             MessageBox.Show(
                 this,
                 "Please wait for the current project operation to finish.",
-                "Carbon",
+                "Catbird",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
 
@@ -69,7 +69,7 @@ public partial class MainWindow : Window
             MessageBox.Show(
                 this,
                 "Please wait for the test recording to finish.",
-                "Carbon",
+                "Catbird",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
 
@@ -89,7 +89,7 @@ public partial class MainWindow : Window
 
             MessageBox.Show(
                 this,
-                $"Carbon could not preserve your sessions.\n\n{ex.Message}",
+                $"Catbird could not preserve your sessions.\n\n{ex.Message}",
                 "Unable to Save Sessions",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);

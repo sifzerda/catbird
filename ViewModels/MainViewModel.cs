@@ -1,17 +1,17 @@
-﻿// ViewModels/MainViewModel.cs
+// ViewModels/MainViewModel.cs
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Threading.Channels;
 
-namespace Carbon.ViewModels;
+namespace Catbird.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
     // Application
 
     [ObservableProperty]
-    private string applicationTitle = "Carbon";
+    private string applicationTitle = "Catbird";
 
     [ObservableProperty]
     private string statusMessage = "Ready";

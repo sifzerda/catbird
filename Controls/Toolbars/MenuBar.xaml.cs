@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Carbon.Controls.Toolbars;
+namespace Catbird.Controls.Toolbars;
 
 public partial class MenuBar : UserControl
 {
@@ -18,10 +18,13 @@ public partial class MenuBar : UserControl
     private void About_Click(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(
-            "Carbon\n\nStereo Audio Recorder & Editor\n\nDeveloped by sifzerda",
-            "About Carbon",
+            "Catbird\n\n" +
+            "Stereo Audio Recorder & Editor\n\n" +
+            "Version 0.1.0\n\n" +
+            "Developed by sifzerda\n" +
+            "© 2026 sifzerda",
+            "About Catbird",
             MessageBoxButton.OK,
-            MessageBoxImage.Information
-        );
+            MessageBoxImage.Information);
     }
 }

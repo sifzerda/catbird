@@ -1,6 +1,6 @@
-using Carbon.Models;
+using Catbird.Models;
 
-namespace Carbon.Utilities;
+namespace Catbird.Utilities;
 
 public static class DemoAudioGenerator
 {
