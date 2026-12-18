@@ -93,10 +93,11 @@ public partial class AudioWorkspace : UserControl
     }
 
     // Load audio
-
     public void SetAudio(AudioBuffer buffer)
     {
         audio = buffer;
+
+        renderer?.InvalidateCache();
 
         if (viewModel != null)
         {

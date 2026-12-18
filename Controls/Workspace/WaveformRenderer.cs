@@ -8,6 +8,9 @@ public sealed class WaveformRenderer : IDisposable
     public const float LabelWidth = 64f;
     public const float TimelineHeight = 36f;
 
+    private readonly WaveformCache leftCache = new();
+    private readonly WaveformCache rightCache = new();
+
     private readonly SKPaint gridPaint = new()
     {
         Color = SKColor.Parse("#252B33"),
@@ -93,28 +96,29 @@ public sealed class WaveformRenderer : IDisposable
         float contentWidth = width - LabelWidth;
         float channelHeight = (height - TimelineHeight) / 2;
 
+        int columns = Math.Max(1, (int)contentWidth);
+
+        // Build or reuse cached peaks
+
+        leftCache.Build(audio.LeftChannel, columns, 0, audio.FrameCount);
+        rightCache.Build(audio.RightChannel, columns, 0, audio.FrameCount);
+
+        // Timeline
         DrawTimeline(canvas, width, height, audio.DurationSeconds);
 
-        DrawChannelGrid(
-            canvas, width, TimelineHeight, channelHeight, "L");
+        // Channel grids
+        DrawChannelGrid(canvas, width, TimelineHeight, channelHeight, "L");
+        DrawChannelGrid(canvas, width, TimelineHeight + channelHeight, channelHeight, "R");
 
-        DrawChannelGrid(
-            canvas, width, TimelineHeight + channelHeight, channelHeight, "R");
+        // Cached waveforms
+        DrawChannel(canvas, leftCache, TimelineHeight, channelHeight);
+        DrawChannel(canvas, rightCache, TimelineHeight + channelHeight, channelHeight);
 
-        DrawChannel(
-            canvas, audio.LeftChannel, contentWidth, TimelineHeight, channelHeight);
+        // Selection overlay
+        DrawSelection(canvas, contentWidth, height, audio.DurationSeconds, selectionStart, selectionEnd);
 
-        DrawChannel(
-            canvas, audio.RightChannel, contentWidth,
-            TimelineHeight + channelHeight, channelHeight);
-
-        DrawSelection(
-            canvas, contentWidth, height,
-            audio.DurationSeconds, selectionStart, selectionEnd);
-
-        DrawCursor(
-            canvas, contentWidth, height,
-            audio.DurationSeconds, cursorPosition);
+        // Playback cursor
+        DrawCursor(canvas, contentWidth, height, audio.DurationSeconds, cursorPosition);
     }
 
     // Empty workspace
@@ -245,40 +249,27 @@ public sealed class WaveformRenderer : IDisposable
 
     private void DrawChannel(
         SKCanvas canvas,
-        float[] samples,
-        float width,
+        WaveformCache cache,
         float top,
         float height)
     {
         float centre = top + height / 2;
         float amplitude = height * 0.44f;
 
-        int columns = Math.Max(1, (int)width);
-
-        double samplesPerPixel = (double)samples.Length / columns;
-
-        for (int x = 0; x < columns; x++)
+        for (int x = 0; x < cache.Count; x++)
         {
-            int start = (int)(x * samplesPerPixel);
-            int end = (int)((x + 1) * samplesPerPixel);
-
-            end = Math.Min(samples.Length, Math.Max(start + 1, end));
-
-            float min = samples[start];
-            float max = samples[start];
-
-            for (int i = start + 1; i < end; i++)
-            {
-                min = Math.Min(min, samples[i]);
-                max = Math.Max(max, samples[i]);
-            }
+            float min = cache.GetMinimum(x);
+            float max = cache.GetMaximum(x);
 
             float y1 = centre - Math.Clamp(max, -1f, 1f) * amplitude;
             float y2 = centre - Math.Clamp(min, -1f, 1f) * amplitude;
 
             float drawX = LabelWidth + x;
 
-            canvas.DrawLine(drawX, y1, drawX, Math.Max(y1 + 1, y2), waveformPaint);
+            canvas.DrawLine(
+                drawX, y1,
+                drawX, Math.Max(y1 + 1, y2),
+                waveformPaint);
         }
     }
 
@@ -309,24 +300,24 @@ public sealed class WaveformRenderer : IDisposable
     // Playback cursor
 
     private void DrawCursor(
-        SKCanvas canvas,
-        float width,
-        float height,
-        double duration,
-        double position)
+    SKCanvas canvas,
+    float width,
+    float height,
+    double duration,
+    double position)
     {
         float x = LabelWidth + (float)(position / duration * width);
 
         canvas.DrawLine(x, TimelineHeight, x, height, cursorPaint);
 
-        using SKPath marker = new();
+        cursorMarker.Reset();
 
-        marker.MoveTo(x - 5, TimelineHeight - 8);
-        marker.LineTo(x + 5, TimelineHeight - 8);
-        marker.LineTo(x, TimelineHeight);
-        marker.Close();
+        cursorMarker.MoveTo(x - 5, TimelineHeight - 8);
+        cursorMarker.LineTo(x + 5, TimelineHeight - 8);
+        cursorMarker.LineTo(x, TimelineHeight);
+        cursorMarker.Close();
 
-        canvas.DrawPath(marker, cursorPaint);
+        canvas.DrawPath(cursorMarker, cursorPaint);
     }
 
     // Timeline formatting
@@ -344,10 +335,23 @@ public sealed class WaveformRenderer : IDisposable
         return time.ToString(@"mm\:ss");
     }
 
+    // Recalculate waveform after audio changes
+
+    public void InvalidateCache()
+    {
+        leftCache.Invalidate();
+        rightCache.Invalidate();
+    }
+
+    private readonly SKPath cursorMarker = new();
+
     // Release native graphics resources
 
     public void Dispose()
     {
+        leftCache.Clear();
+        rightCache.Clear();
+
         gridPaint.Dispose();
         centrePaint.Dispose();
         waveformPaint.Dispose();
@@ -357,6 +361,7 @@ public sealed class WaveformRenderer : IDisposable
         selectionPaint.Dispose();
         selectionEdgePaint.Dispose();
         cursorPaint.Dispose();
+        cursorMarker.Dispose();
         font.Dispose();
         channelFont.Dispose();
     }
