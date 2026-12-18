@@ -1,206 +1,99 @@
 ﻿<Window x:Class="Carbon.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:toolbars="clr-namespace:Carbon.Controls.Toolbars"
         Title="{Binding ApplicationTitle}"
-        Width="1280"
-        Height="800"
-        MinWidth="900"
+        Width="1400"
+        Height="850"
+        MinWidth="950"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}"
         FontFamily="{StaticResource PrimaryFont}"
-        UseLayoutRounding="True">
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
 
     <Grid>
 
-        <Border Background="{StaticResource SurfaceBrush}"
+        <Grid.RowDefinitions>
+
+            <!-- Menu bar -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Transport toolbar -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Editing toolbar -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Device toolbar -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Audio workspace -->
+            <RowDefinition Height="*"/>
+
+            <!-- Selection panel -->
+            <RowDefinition Height="Auto"/>
+
+            <!-- Status bar -->
+            <RowDefinition Height="Auto"/>
+
+        </Grid.RowDefinitions>
+
+        <!-- Menu bar -->
+
+        <toolbars:MenuBar Grid.Row="0"/>
+
+        <!-- Transport toolbar -->
+
+        <toolbars:TransportToolbar Grid.Row="1"/>
+
+        <!-- Temporary workspace -->
+
+        <Border Grid.Row="4"
+                Background="{StaticResource WaveformBackgroundBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1"
-                CornerRadius="10"
-                Padding="32"
-                Width="650"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
+                CornerRadius="5"
+                Margin="14">
 
-            <StackPanel>
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
 
-                <!-- Header -->
+                <TextBlock Text="No audio loaded"
+                           FontSize="20"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center"/>
 
-                <TextBlock Text="{Binding ApplicationTitle}"
-                           Style="{StaticResource TitleText}"/>
-
-                <TextBlock Text="Stereo Audio Recorder"
-                           Style="{StaticResource SecondaryText}"
-                           Margin="0,4,0,24"/>
-
-                <!-- Recording device -->
-
-                <TextBlock Text="RECORDING DEVICE"
-                           Style="{StaticResource LabelText}"
-                           Margin="0,0,0,8"/>
-
-                <ComboBox SelectedIndex="0"
-                          Margin="0,0,0,20">
-
-                    <ComboBoxItem Content="Stereo Mix (Realtek Audio)"/>
-                    <ComboBoxItem Content="Speakers (WASAPI Loopback)"/>
-                    <ComboBoxItem Content="Microphone"/>
-                    <ComboBoxItem Content="USB Audio Device"/>
-
-                </ComboBox>
-
-                <!-- Audio settings -->
-
-                <Grid Margin="0,0,0,24">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="12"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <ComboBox Grid.Column="0" SelectedIndex="1">
-                        <ComboBoxItem Content="44,100 Hz"/>
-                        <ComboBoxItem Content="48,000 Hz"/>
-                        <ComboBoxItem Content="96,000 Hz"/>
-                    </ComboBox>
-
-                    <ComboBox Grid.Column="2" SelectedIndex="1">
-                        <ComboBoxItem Content="16-bit"/>
-                        <ComboBoxItem Content="24-bit"/>
-                        <ComboBoxItem Content="32-bit Float"/>
-                    </ComboBox>
-
-                    <ComboBox Grid.Column="4" SelectedIndex="1">
-                        <ComboBoxItem Content="Mono"/>
-                        <ComboBoxItem Content="Stereo"/>
-                    </ComboBox>
-
-                </Grid>
-
-                <!-- Timestamp -->
-
-                <TextBlock Text="00:00:00.000"
-                           Style="{StaticResource TimestampText}"
+                <TextBlock Text="Record audio or open an existing file"
+                           Foreground="{StaticResource TextMutedBrush}"
                            HorizontalAlignment="Center"
-                           Margin="0,8,0,20"/>
-
-                <!-- Transport controls -->
-
-                <StackPanel Orientation="Horizontal"
-                            HorizontalAlignment="Center">
-
-                    <Button Style="{StaticResource TransportButton}"
-                            ToolTip="Skip to beginning"
-                            Margin="0,0,8,0">
-
-                        <md:PackIcon Kind="SkipPrevious"
-                                     Width="22"
-                                     Height="22"/>
-
-                    </Button>
-
-                    <Button Style="{StaticResource TransportButton}"
-                            ToolTip="Play"
-                            Foreground="{StaticResource PlayingBrush}"
-                            Margin="0,0,8,0">
-
-                        <md:PackIcon Kind="Play"
-                                     Width="26"
-                                     Height="26"/>
-
-                    </Button>
-
-                    <Button Style="{StaticResource TransportButton}"
-                            ToolTip="Pause"
-                            Margin="0,0,8,0">
-
-                        <md:PackIcon Kind="Pause"
-                                     Width="22"
-                                     Height="22"/>
-
-                    </Button>
-
-                    <Button Style="{StaticResource TransportButton}"
-                            ToolTip="Stop"
-                            Margin="0,0,8,0">
-
-                        <md:PackIcon Kind="Stop"
-                                     Width="22"
-                                     Height="22"/>
-
-                    </Button>
-
-                    <Button Style="{StaticResource TransportButton}"
-                            ToolTip="Record"
-                            Foreground="{StaticResource RecordingBrush}"
-                            Margin="0,0,8,0">
-
-                        <md:PackIcon Kind="Record"
-                                     Width="26"
-                                     Height="26"/>
-
-                    </Button>
-
-                    <Button Style="{StaticResource TransportButton}"
-                            ToolTip="Skip to end">
-
-                        <md:PackIcon Kind="SkipNext"
-                                     Width="22"
-                                     Height="22"/>
-
-                    </Button>
-
-                </StackPanel>
-
-                <!-- Volume control -->
-
-                <Grid Margin="0,28,0,24">
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="60"/>
-                    </Grid.ColumnDefinitions>
-
-                    <md:PackIcon Grid.Column="0"
-                                 Kind="VolumeHigh"
-                                 Width="22"
-                                 Height="22"
-                                 VerticalAlignment="Center"
-                                 Foreground="{StaticResource TextSecondaryBrush}"/>
-
-                    <Slider Grid.Column="1"
-                            Style="{StaticResource CarbonSlider}"
-                            Minimum="0"
-                            Maximum="1"
-                            SmallChange="0.01"
-                            LargeChange="0.1"
-                            Value="{Binding Volume, Mode=TwoWay}"
-                            Margin="14,0"/>
-
-                    <TextBlock Grid.Column="2"
-                               Text="{Binding Volume, StringFormat={}{0:P0}}"
-                               Style="{StaticResource MeasurementText}"
-                               HorizontalAlignment="Right"/>
-
-                </Grid>
-
-                <!-- Status -->
-
-                <Border Background="{StaticResource PanelBrush}"
-                        CornerRadius="5"
-                        Padding="12">
-
-                    <TextBlock Text="{Binding StatusMessage}"
-                               Foreground="{StaticResource PlayingBrush}"/>
-
-                </Border>
+                           Margin="0,8,0,0"/>
 
             </StackPanel>
+
+        </Border>
+
+        <!-- Temporary status bar -->
+
+        <Border Grid.Row="6"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="16,8">
+
+            <Grid>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Foreground="{StaticResource PlayingBrush}"/>
+
+                <TextBlock Text="Carbon"
+                           Style="{StaticResource SecondaryText}"
+                           HorizontalAlignment="Right"/>
+
+            </Grid>
 
         </Border>
 

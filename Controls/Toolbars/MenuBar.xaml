@@ -1,0 +1,202 @@
+<UserControl x:Class="Carbon.Controls.Toolbars.MenuBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
+
+    <Border Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource DividerBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="10,4">
+
+        <Grid>
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Branding -->
+
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="4,0,20,0">
+
+                <md:PackIcon Kind="Waveform"
+                             Width="24"
+                             Height="24"
+                             Foreground="{StaticResource AccentBrush}"
+                             VerticalAlignment="Center"/>
+
+                <TextBlock Text="Carbon"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Margin="8,0,0,0"/>
+
+            </StackPanel>
+
+            <!-- Application menus -->
+
+            <Menu Grid.Column="1"
+                  VerticalAlignment="Center">
+
+                <!-- File -->
+
+                <MenuItem Header="_File">
+
+                    <MenuItem Header="New"
+                              InputGestureText="Ctrl+N"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Open..."
+                              InputGestureText="Ctrl+O"
+                              IsEnabled="False"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Save"
+                              InputGestureText="Ctrl+S"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Save As..."
+                              InputGestureText="Ctrl+Shift+S"
+                              IsEnabled="False"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Export Audio..."
+                              InputGestureText="Ctrl+E"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Export Selection..."
+                              IsEnabled="False"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Exit"
+                              InputGestureText="Alt+F4"
+                              Click="Exit_Click"/>
+
+                </MenuItem>
+
+                <!-- Edit -->
+
+                <MenuItem Header="_Edit">
+
+                    <MenuItem Header="Undo"
+                              InputGestureText="Ctrl+Z"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Redo"
+                              InputGestureText="Ctrl+Y"
+                              IsEnabled="False"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Cut"
+                              InputGestureText="Ctrl+X"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Copy"
+                              InputGestureText="Ctrl+C"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Paste"
+                              InputGestureText="Ctrl+V"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Delete"
+                              InputGestureText="Del"
+                              IsEnabled="False"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Select All"
+                              InputGestureText="Ctrl+A"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Trim Selection"
+                              InputGestureText="Ctrl+T"
+                              IsEnabled="False"/>
+
+                </MenuItem>
+
+                <!-- View -->
+
+                <MenuItem Header="_View">
+
+                    <MenuItem Header="Zoom In"
+                              InputGestureText="Ctrl++"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Zoom Out"
+                              InputGestureText="Ctrl+-"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Fit to Window"
+                              InputGestureText="Ctrl+0"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Zoom to Selection"
+                              IsEnabled="False"/>
+
+                </MenuItem>
+
+                <!-- Audio -->
+
+                <MenuItem Header="_Audio">
+
+                    <MenuItem Header="Amplify..."
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Normalise..."
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Silence"
+                              IsEnabled="False"/>
+
+                    <Separator/>
+
+                    <MenuItem Header="Fade In"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Fade Out"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="Reverse"
+                              IsEnabled="False"/>
+
+                </MenuItem>
+
+                <!-- Help -->
+
+                <MenuItem Header="_Help">
+
+                    <MenuItem Header="Keyboard Shortcuts"
+                              IsEnabled="False"/>
+
+                    <MenuItem Header="About Carbon"
+                              Click="About_Click"/>
+
+                </MenuItem>
+
+            </Menu>
+
+            <!-- Settings -->
+
+            <Button Grid.Column="2"
+                    Style="{StaticResource IconButton}"
+                    ToolTip="Settings"
+                    IsEnabled="False">
+
+                <md:PackIcon Kind="Cog"
+                             Width="19"
+                             Height="19"/>
+
+            </Button>
+
+        </Grid>
+
+    </Border>
+
+</UserControl>
