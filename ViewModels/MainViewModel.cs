@@ -2,12 +2,12 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Fader.ViewModels;
+namespace Carbon.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
     [ObservableProperty]
-    private string applicationTitle = "Fader";
+    private string applicationTitle = "Carbon";
 
     [ObservableProperty]
     private string statusMessage = "Ready";

@@ -1,0 +1,43 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Backgrounds -->
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#121417"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1D22"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#20242A"/>
+    <SolidColorBrush x:Key="ElevatedBrush" Color="#292E36"/>
+
+    <!-- Borders -->
+    <SolidColorBrush x:Key="BorderBrush" Color="#343A44"/>
+    <SolidColorBrush x:Key="DividerBrush" Color="#292E36"/>
+
+    <!-- Typography -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F3F5"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A0A8B5"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#747E8D"/>
+
+    <!-- Accent -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#7DD3FC"/>
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#0284C7"/>
+
+    <!-- Controls -->
+    <SolidColorBrush x:Key="ButtonBrush" Color="#292E36"/>
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="#363D48"/>
+    <SolidColorBrush x:Key="ButtonPressedBrush" Color="#1A1D22"/>
+    <SolidColorBrush x:Key="DisabledBrush" Color="#505866"/>
+
+    <!-- Audio -->
+    <SolidColorBrush x:Key="WaveformBrush" Color="#38BDF8"/>
+    <SolidColorBrush x:Key="WaveformBackgroundBrush" Color="#101216"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#4038BDF8"/>
+    <SolidColorBrush x:Key="PlayheadBrush" Color="#FFFFFF"/>
+
+    <!-- Status -->
+    <SolidColorBrush x:Key="RecordingBrush" Color="#F04444"/>
+    <SolidColorBrush x:Key="PlayingBrush" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="ErrorBrush" Color="#F87171"/>
+
+</ResourceDictionary>
