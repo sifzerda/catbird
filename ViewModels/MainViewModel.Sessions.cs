@@ -11,14 +11,11 @@ public partial class MainViewModel
     private readonly SessionStorageService sessionStorage;
     private readonly SessionManager sessionManager;
 
-    public ObservableCollection<RecordingSession> Sessions =>
-        sessionManager.Sessions;
+    public ObservableCollection<RecordingSession> Sessions => sessionManager.Sessions;
 
-    public RecordingSession? ActiveSession =>
-        sessionManager.ActiveSession;
+    public RecordingSession? ActiveSession => sessionManager.ActiveSession;
 
-    public IReadOnlyList<string> SessionLoadErrors =>
-        sessionStorage.LoadErrors;
+    public IReadOnlyList<string> SessionLoadErrors => sessionStorage.LoadErrors;
 
     // Initialisation
 
@@ -86,7 +83,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void NewSession()
     {
-        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
+        if (IsSessionBusy)
             return;
 
         SaveWorkspaceState();
@@ -99,7 +96,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void SwitchSession(RecordingSession? session)
     {
-        if (session == null || IsRecording || IsPlaying || IsGeneratingTestAudio)
+        if (session == null || IsSessionBusy)
             return;
 
         if (session == ActiveSession)
@@ -115,7 +112,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void NextSession()
     {
-        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
+        if (IsSessionBusy)
             return;
 
         SaveWorkspaceState();
@@ -128,7 +125,7 @@ public partial class MainViewModel
     [RelayCommand]
     private void PreviousSession()
     {
-        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
+        if (IsSessionBusy)
             return;
 
         SaveWorkspaceState();

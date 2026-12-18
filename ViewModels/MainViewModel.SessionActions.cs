@@ -9,11 +9,9 @@ namespace Carbon.ViewModels;
 
 public partial class MainViewModel
 {
-    public ObservableCollection<RecordingSession> ClosedSessions =>
-        sessionManager.ClosedSessions;
+    public ObservableCollection<RecordingSession> ClosedSessions => sessionManager.ClosedSessions;
 
-    private bool IsSessionBusy =>
-        IsRecording || IsPlaying || IsGeneratingTestAudio;
+    private bool IsSessionBusy => IsRecording || IsPlaying || IsGeneratingTestAudio || IsProjectBusy;
 
     // Rename recording
 

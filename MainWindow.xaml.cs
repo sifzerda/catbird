@@ -1,8 +1,7 @@
-﻿using Carbon.Utilities;
-using Carbon.ViewModels;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using Carbon.ViewModels;
 
 namespace Carbon;
 
@@ -20,34 +19,9 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
-
     }
 
-#if DEBUG
-
-    private static void RunAudioStorageTest()
-    {
-        try
-        {
-            string result = AudioStorageTest.Run();
-
-            MessageBox.Show(
-                result,
-                "Carbon - Audio Storage Test",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(
-                ex.ToString(),
-                "Carbon - Audio Storage Test Failed",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
-    }
-
-#endif
+    // Restore previous sessions
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
@@ -59,19 +33,41 @@ public partial class MainWindow : Window
             viewModel.SessionLoadErrors);
 
         MessageBox.Show(
+            this,
             $"Some previous sessions could not be restored.\n\n{details}",
             "Carbon - Session Recovery",
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
     }
 
+    // Handle application shutdown
+
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
+        // Prevent closing during project operations
+
+        if (viewModel.IsProjectBusy)
+        {
+            e.Cancel = true;
+
+            MessageBox.Show(
+                this,
+                "Please wait for the current project operation to finish.",
+                "Carbon",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+
+            return;
+        }
+
+        // Prevent closing during test generation
+
         if (viewModel.IsGeneratingTestAudio)
         {
             e.Cancel = true;
 
             MessageBox.Show(
+                this,
                 "Please wait for the test recording to finish.",
                 "Carbon",
                 MessageBoxButton.OK,
@@ -79,17 +75,20 @@ public partial class MainWindow : Window
 
             return;
         }
+
+        // Preserve recording sessions
+
         try
         {
             viewModel.SaveSessions();
         }
         catch (Exception ex) when (
-            ex is IOException ||
-            ex is UnauthorizedAccessException)
+            ex is IOException || ex is UnauthorizedAccessException)
         {
             e.Cancel = true;
 
             MessageBox.Show(
+                this,
                 $"Carbon could not preserve your sessions.\n\n{ex.Message}",
                 "Unable to Save Sessions",
                 MessageBoxButton.OK,

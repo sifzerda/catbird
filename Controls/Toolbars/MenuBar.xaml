@@ -66,19 +66,19 @@
 
                     <Separator/>
 
-                    <MenuItem Header="Open..."
-                              InputGestureText="Ctrl+O"
-                              IsEnabled="False"/>
+                    <MenuItem Header="Open Project..."
+          InputGestureText="Ctrl+O"
+          Command="{Binding OpenProjectCommand}"/>
 
                     <Separator/>
 
-                    <MenuItem Header="Save"
-                              InputGestureText="Ctrl+S"
-                              IsEnabled="False"/>
+                    <MenuItem Header="Save Project"
+          InputGestureText="Ctrl+S"
+          Command="{Binding SaveProjectCommand}"/>
 
-                    <MenuItem Header="Save As..."
-                              InputGestureText="Ctrl+Shift+S"
-                              IsEnabled="False"/>
+                    <MenuItem Header="Save Project As..."
+          InputGestureText="Ctrl+Shift+S"
+          Command="{Binding SaveProjectAsCommand}"/>
 
                     <Separator/>
 

@@ -20,7 +20,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task GenerateTestAudioAsync(string? duration)
     {
-        if (IsRecording || IsPlaying || IsGeneratingTestAudio)
+        if (IsSessionBusy)
             return;
 
         if (!int.TryParse(duration, out int seconds) || seconds <= 0)

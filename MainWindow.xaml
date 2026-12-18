@@ -43,6 +43,18 @@
             Modifiers="Control"
             Command="{Binding CloseSessionCommand}"/>
 
+        <KeyBinding Key="O"
+            Modifiers="Control"
+            Command="{Binding OpenProjectCommand}"/>
+
+        <KeyBinding Key="S"
+            Modifiers="Control"
+            Command="{Binding SaveProjectCommand}"/>
+
+        <KeyBinding Key="S"
+            Modifiers="Control+Shift"
+            Command="{Binding SaveProjectAsCommand}"/>
+
         <KeyBinding Key="F2"
             Command="{Binding RenameSessionCommand}"/>
 

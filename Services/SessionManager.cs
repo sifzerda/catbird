@@ -218,4 +218,24 @@ public partial class SessionManager : ObservableObject
 
         return $"Untitled {number}";
     }
+
+    // Import a saved Carbon project
+
+    public void ImportSession(RecordingSession session)
+    {
+        if (Sessions.Any(item => item.IsRecording))
+            throw new InvalidOperationException(
+                "Stop recording before opening a project.");
+
+        if (ActiveSession != null)
+            storage.SaveMetadata(ActiveSession);
+
+        session.IsOpen = true;
+
+        storage.SaveMetadata(session);
+
+        Sessions.Add(session);
+
+        ActiveSession = session;
+    }
 }
