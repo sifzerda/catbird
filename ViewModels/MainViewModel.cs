@@ -6,11 +6,15 @@ namespace Carbon.ViewModels;
 
 public partial class MainViewModel : ObservableObject
 {
+    // Application
+
     [ObservableProperty]
     private string applicationTitle = "Carbon";
 
     [ObservableProperty]
     private string statusMessage = "Ready";
+
+    // Audio state
 
     [ObservableProperty]
     private bool isRecording;
@@ -24,6 +28,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool hasAudio;
 
+    // Playback
+
     [ObservableProperty]
     private double volume = 1.0;
 
@@ -32,4 +38,22 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private TimeSpan currentPosition = TimeSpan.Zero;
+
+    // Selection
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectionDuration))]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
+    private TimeSpan selectionStart = TimeSpan.Zero;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectionDuration))]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
+    private TimeSpan selectionEnd = TimeSpan.Zero;
+
+    // Computed properties
+
+    public TimeSpan SelectionDuration => SelectionEnd - SelectionStart;
+
+    public bool HasSelection => SelectionEnd > SelectionStart;
 }
