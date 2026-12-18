@@ -212,6 +212,9 @@
                     <MenuItem Header="Inspect Audio Devices..."
           Command="{Binding InspectAudioDevicesCommand}"/>
 
+                    <MenuItem Header="Inspect Recording Formats..."
+          Command="{Binding InspectRecordingFormatsCommand}"/>
+
                     <Separator/>
 
                     <MenuItem Header="Generate 10 Seconds"

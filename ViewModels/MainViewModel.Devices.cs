@@ -85,12 +85,15 @@ public partial class MainViewModel
 
     partial void OnSelectedRecordingDeviceChanged(AudioDeviceInfo? value)
     {
-        if (isRefreshingDevices || value == null)
+        if (isRefreshingDevices)
             return;
 
-        recordingPreferences[value.Host] = value;
+        if (value != null)
+            recordingPreferences[value.Host] = value;
 
         UpdateDeviceMessage();
+
+        LoadRecordingFormats();
     }
 
     // Remember playback device
@@ -190,11 +193,9 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             RecordingDevices = Array.Empty<AudioDeviceInfo>();
-
             PlaybackDevices = Array.Empty<AudioDeviceInfo>();
 
             SelectedRecordingDevice = null;
-
             SelectedPlaybackDevice = null;
 
             DeviceMessage = $"Audio device detection failed: {ex.Message}";
@@ -202,6 +203,8 @@ public partial class MainViewModel
         finally
         {
             isRefreshingDevices = false;
+
+            LoadRecordingFormats();
         }
     }
 
@@ -368,6 +371,69 @@ public partial class MainViewModel
             Application.Current.MainWindow,
             report.ToString(),
             "Catbird - Audio Device Report",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    // Inspect supported audio formats
+
+    [RelayCommand]
+    private void InspectRecordingFormats()
+    {
+        if (SelectedRecordingDevice == null)
+        {
+            MessageBox.Show(
+                "Select a recording device first.",
+                "Catbird",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+
+            return;
+        }
+
+        var report = new StringBuilder();
+
+        report.AppendLine("CATBIRD RECORDING FORMAT REPORT");
+        report.AppendLine();
+
+        report.AppendLine($"Host: {SelectedAudioHost?.Name}");
+
+        report.AppendLine($"Device: {SelectedRecordingDevice.DisplayName}");
+
+        report.AppendLine($"Loopback: {SelectedRecordingDevice.IsLoopback}");
+
+        report.AppendLine();
+
+        report.AppendLine("SELECTED FORMAT");
+        report.AppendLine();
+
+        report.AppendLine(
+            SelectedRecordingFormat?.Description ?? "Unavailable");
+
+        report.AppendLine();
+
+        report.AppendLine("AVAILABLE FORMATS");
+        report.AppendLine();
+
+        if (supportedFormats.Count == 0)
+        {
+            report.AppendLine("No supported formats detected.");
+
+            report.AppendLine(FormatMessage);
+        }
+
+        foreach (var format in supportedFormats
+            .OrderBy(item => item.Channels)
+            .ThenBy(item => item.SampleRate)
+            .ThenBy(item => item.BitsPerSample))
+        {
+            report.AppendLine(format.Description);
+        }
+
+        MessageBox.Show(
+            Application.Current.MainWindow,
+            report.ToString(),
+            "Catbird - Recording Format Report",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
     }

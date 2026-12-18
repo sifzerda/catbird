@@ -58,32 +58,26 @@
 
                     <!-- Audio host -->
                     <ColumnDefinition Width="155"/>
-
                     <ColumnDefinition Width="10"/>
 
                     <!-- Recording device -->
                     <ColumnDefinition Width="2*"/>
-
                     <ColumnDefinition Width="10"/>
 
                     <!-- Playback device -->
                     <ColumnDefinition Width="2*"/>
-
                     <ColumnDefinition Width="10"/>
 
                     <!-- Channels -->
                     <ColumnDefinition Width="105"/>
-
                     <ColumnDefinition Width="10"/>
 
                     <!-- Sample rate -->
                     <ColumnDefinition Width="120"/>
-
                     <ColumnDefinition Width="10"/>
 
                     <!-- Bit depth -->
-                    <ColumnDefinition Width="110"/>
-
+                    <ColumnDefinition Width="130"/>
                     <ColumnDefinition Width="10"/>
 
                     <!-- Refresh -->
@@ -159,15 +153,13 @@
                 <StackPanel Grid.Column="6">
 
                     <TextBlock Text="CHANNELS"
-                               Style="{StaticResource DeviceLabel}"/>
+               Style="{StaticResource DeviceLabel}"/>
 
-                    <ComboBox SelectedIndex="1"
-                              IsEnabled="False">
-
-                        <ComboBoxItem Content="Mono"/>
-                        <ComboBoxItem Content="Stereo"/>
-
-                    </ComboBox>
+                    <ComboBox ItemsSource="{Binding AvailableChannels}"
+              SelectedItem="{Binding SelectedChannelOption, Mode=TwoWay}"
+              IsEnabled="{Binding CanSelectChannels}"
+              ToolTip="Recording channels"
+              ToolTipService.ShowOnDisabled="True"/>
 
                 </StackPanel>
 
@@ -176,18 +168,13 @@
                 <StackPanel Grid.Column="8">
 
                     <TextBlock Text="SAMPLE RATE"
-                               Style="{StaticResource DeviceLabel}"/>
+               Style="{StaticResource DeviceLabel}"/>
 
-                    <ComboBox SelectedIndex="1"
-                              IsEnabled="False">
-
-                        <ComboBoxItem Content="44,100 Hz"/>
-                        <ComboBoxItem Content="48,000 Hz"/>
-                        <ComboBoxItem Content="88,200 Hz"/>
-                        <ComboBoxItem Content="96,000 Hz"/>
-                        <ComboBoxItem Content="192,000 Hz"/>
-
-                    </ComboBox>
+                    <ComboBox ItemsSource="{Binding AvailableSampleRates}"
+              SelectedItem="{Binding SelectedSampleRateOption, Mode=TwoWay}"
+              IsEnabled="{Binding CanSelectSampleRate}"
+              ToolTip="Recording sample rate"
+              ToolTipService.ShowOnDisabled="True"/>
 
                 </StackPanel>
 
@@ -196,16 +183,13 @@
                 <StackPanel Grid.Column="10">
 
                     <TextBlock Text="BIT DEPTH"
-                               Style="{StaticResource DeviceLabel}"/>
+               Style="{StaticResource DeviceLabel}"/>
 
-                    <ComboBox SelectedIndex="1"
-                              IsEnabled="False">
-
-                        <ComboBoxItem Content="16-bit"/>
-                        <ComboBoxItem Content="24-bit"/>
-                        <ComboBoxItem Content="32-bit Float"/>
-
-                    </ComboBox>
+                    <ComboBox ItemsSource="{Binding AvailableBitDepths}"
+              SelectedItem="{Binding SelectedBitDepthOption, Mode=TwoWay}"
+              IsEnabled="{Binding CanSelectBitDepth}"
+              ToolTip="Capture bit depth"
+              ToolTipService.ShowOnDisabled="True"/>
 
                 </StackPanel>
 
@@ -242,6 +226,33 @@
                         <Style.Triggers>
 
                             <DataTrigger Binding="{Binding DeviceMessage}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+
+                        </Style.Triggers>
+
+                    </Style>
+
+                </TextBlock.Style>
+
+            </TextBlock>
+
+            <!-- Recording format warnings -->
+
+            <TextBlock Text="{Binding FormatMessage}"
+           Foreground="{StaticResource WarningBrush}"
+           FontSize="12"
+           TextWrapping="Wrap"
+           Margin="0,8,0,0">
+
+                <TextBlock.Style>
+
+                    <Style TargetType="TextBlock"
+               BasedOn="{StaticResource {x:Type TextBlock}}">
+
+                        <Style.Triggers>
+
+                            <DataTrigger Binding="{Binding FormatMessage}" Value="">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                             </DataTrigger>
 
