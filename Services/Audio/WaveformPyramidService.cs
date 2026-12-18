@@ -440,7 +440,9 @@ public sealed class WaveformPyramidService
                 left,
                 right,
                 sampleRate,
-                totalFrames);
+                totalFrames,
+                firstPeak * selectedLevel.FramesPerPeak,
+                selectedLevel.FramesPerPeak);
         }
         catch (Exception ex) when (
             ex is IOException ||

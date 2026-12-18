@@ -15,6 +15,12 @@ public partial class AudioWorkspace : UserControl
     private readonly WaveformDataService waveformService = new();
     private readonly AudioStorageService storageService = new();
 
+    private readonly WaveformViewportService viewportService = new();
+
+    private WaveformViewport? viewport;
+
+    private CancellationTokenSource? viewportCancellation;
+
     private WaveformRenderer? renderer;
     private WaveformData? audio;
     private MainViewModel? viewModel;
@@ -31,6 +37,7 @@ public partial class AudioWorkspace : UserControl
         Loaded += AudioWorkspace_Loaded;
         Unloaded += AudioWorkspace_Unloaded;
         DataContextChanged += AudioWorkspace_DataContextChanged;
+        WaveformCanvas.SizeChanged += WaveformCanvas_SizeChanged;
     }
 
     // Initialisation
@@ -49,7 +56,9 @@ public partial class AudioWorkspace : UserControl
         object sender, RoutedEventArgs e)
     {
         loadCancellation?.Cancel();
+        viewportCancellation?.Cancel();
 
+        viewport = null;
         AttachViewModel(null);
 
         renderer?.Dispose();
@@ -101,7 +110,8 @@ public partial class AudioWorkspace : UserControl
     private async Task LoadActiveSessionAsync()
     {
         loadCancellation?.Cancel();
-
+        viewportCancellation?.Cancel();
+        viewport = null;
         using var cancellation = new CancellationTokenSource();
 
         loadCancellation = cancellation;
@@ -164,6 +174,7 @@ public partial class AudioWorkspace : UserControl
 
             audio = result;
 
+            RequestViewport();
             vm.Duration = result.Duration;
             vm.SampleRate = result.SampleRate;
             vm.Channels = session.Channels;
@@ -217,7 +228,7 @@ public partial class AudioWorkspace : UserControl
     // Update workspace
 
     private async void ViewModel_PropertyChanged(
-        object? sender, PropertyChangedEventArgs e)
+    object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.ActiveSession))
         {
@@ -225,11 +236,16 @@ public partial class AudioWorkspace : UserControl
             return;
         }
 
+        if (e.PropertyName is nameof(MainViewModel.ZoomLevel)
+            or nameof(MainViewModel.ScrollPosition))
+        {
+            RequestViewport();
+            return;
+        }
+
         if (e.PropertyName is nameof(MainViewModel.CurrentPosition)
             or nameof(MainViewModel.SelectionStart)
-            or nameof(MainViewModel.SelectionEnd)
-            or nameof(MainViewModel.ZoomLevel)
-            or nameof(MainViewModel.ScrollPosition))
+            or nameof(MainViewModel.SelectionEnd))
         {
             WaveformCanvas.InvalidateVisual();
         }
@@ -256,15 +272,16 @@ public partial class AudioWorkspace : UserControl
         canvas.Scale(e.Info.Width / width, e.Info.Height / height);
 
         renderer.Render(
-    canvas,
-    width,
-    height,
-    audio,
-    viewModel.CurrentPosition.TotalSeconds,
-    viewModel.SelectionStart.TotalSeconds,
-    viewModel.SelectionEnd.TotalSeconds,
-    viewModel.ZoomLevel,
-    viewModel.ScrollPosition);
+            canvas,
+            width,
+            height,
+            audio,
+            viewModel.CurrentPosition.TotalSeconds,
+            viewModel.SelectionStart.TotalSeconds,
+            viewModel.SelectionEnd.TotalSeconds,
+            viewModel.ZoomLevel,
+            viewModel.ScrollPosition,
+            viewport);
 
         canvas.Restore();
     }
@@ -409,6 +426,104 @@ public partial class AudioWorkspace : UserControl
             viewModel.ScrollHorizontal(amount);
 
             e.Handled = true;
+        }
+    }
+
+    // Reload waveform detail after resizing
+
+    private void WaveformCanvas_SizeChanged(
+        object sender, SizeChangedEventArgs e)
+    {
+        RequestViewport();
+    }
+
+    // Request the visible section of audio
+
+    private async void RequestViewport()
+    {
+        viewportCancellation?.Cancel();
+
+        viewport = null;
+
+        WaveformCanvas.InvalidateVisual();
+
+        var vm = viewModel;
+
+        var session = vm?.ActiveSession;
+
+        var currentAudio = audio;
+
+        if (vm == null ||
+            session == null ||
+            currentAudio == null ||
+            !vm.HasAudio ||
+            !IsLoaded)
+        {
+            return;
+        }
+
+        double width =
+            WaveformCanvas.ActualWidth - WaveformRenderer.LabelWidth;
+
+        if (width <= 0)
+            return;
+
+        using var cancellation = new CancellationTokenSource();
+
+        viewportCancellation = cancellation;
+
+        try
+        {
+            // Wait briefly for rapid scrolling or zooming to settle
+
+            await Task.Delay(65, cancellation.Token);
+
+            long startFrame = (long)Math.Floor(
+                vm.ScrollPosition * currentAudio.SampleRate);
+
+            long endFrame = (long)Math.Ceiling(
+                (vm.ScrollPosition + vm.VisibleDuration)
+                * currentAudio.SampleRate);
+
+            var format = storageService.GetFormat(session);
+
+            var result = await viewportService.LoadAsync(
+                session.AudioPath,
+                format,
+                currentAudio.TotalFrames,
+                startFrame,
+                endFrame,
+                (int)width,
+                cancellation.Token);
+
+            if (cancellation.IsCancellationRequested ||
+                vm.ActiveSession != session ||
+                audio != currentAudio ||
+                !IsLoaded)
+            {
+                return;
+            }
+
+            viewport = result;
+
+            WaveformCanvas.InvalidateVisual();
+        }
+        catch (OperationCanceledException)
+        {
+            // A more recent navigation request replaced this one.
+        }
+        catch (Exception ex)
+        {
+            if (!cancellation.IsCancellationRequested)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Viewport loading failed: {ex.Message}");
+            }
+        }
+        finally
+        {
+            if (viewportCancellation == cancellation)
+                viewportCancellation = null;
         }
     }
 }

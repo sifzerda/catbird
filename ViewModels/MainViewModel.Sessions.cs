@@ -78,7 +78,7 @@ public partial class MainViewModel
         HasAudio = ActiveSession.HasAudio;
 
         ZoomLevel = double.IsFinite(ActiveSession.ZoomLevel)
-            ? Math.Clamp(ActiveSession.ZoomLevel, 1.0, 65536.0)
+            ? Math.Clamp(ActiveSession.ZoomLevel, 1.0, MaximumZoom)
             : 1.0;
 
         ScrollPosition = double.IsFinite(ActiveSession.ScrollPosition)

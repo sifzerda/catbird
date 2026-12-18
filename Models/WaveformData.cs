@@ -10,6 +10,10 @@ public sealed class WaveformData
 
     public long TotalFrames { get; }
 
+    public long FirstFrame { get; }
+
+    public int FramesPerPeak { get; }
+
     public int PeakCount => LeftChannel.Length;
 
     public double DurationSeconds => (double)TotalFrames / SampleRate;
@@ -20,7 +24,9 @@ public sealed class WaveformData
         float[] leftChannel,
         float[] rightChannel,
         int sampleRate,
-        long totalFrames)
+        long totalFrames,
+        long firstFrame = 0,
+        int framesPerPeak = 0)
     {
         ArgumentNullException.ThrowIfNull(leftChannel);
         ArgumentNullException.ThrowIfNull(rightChannel);
@@ -36,7 +42,11 @@ public sealed class WaveformData
 
         LeftChannel = leftChannel;
         RightChannel = rightChannel;
+
         SampleRate = sampleRate;
         TotalFrames = totalFrames;
+
+        FirstFrame = firstFrame;
+        FramesPerPeak = framesPerPeak;
     }
 }

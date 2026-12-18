@@ -6,7 +6,7 @@ namespace Catbird.ViewModels;
 public partial class MainViewModel
 {
     private const double MinimumZoom = 1.0;
-    private const double MaximumZoom = 65536.0;
+    private double MaximumZoom => Math.Max(1.0, Duration.TotalSeconds * SampleRate / 64.0);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ZoomPercentage))]
