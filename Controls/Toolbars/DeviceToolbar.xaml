@@ -5,190 +5,255 @@
 
     <UserControl.Resources>
 
+        <!-- Device labels -->
+
         <Style x:Key="DeviceLabel"
                TargetType="TextBlock"
                BasedOn="{StaticResource LabelText}">
 
+            <Setter Property="Height" Value="17"/>
             <Setter Property="Margin" Value="0,0,0,6"/>
 
         </Style>
 
-        <Style x:Key="DeviceIcon" TargetType="md:PackIcon">
+        <!-- Device icons -->
 
-            <Setter Property="Width" Value="17"/>
-            <Setter Property="Height" Value="17"/>
+        <Style x:Key="DeviceIcon"
+               TargetType="md:PackIcon">
+
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
             <Setter Property="Margin" Value="0,0,6,6"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Foreground"
+                    Value="{DynamicResource TextSecondaryBrush}"/>
+
             <Setter Property="VerticalAlignment" Value="Center"/>
 
         </Style>
+
+        <!-- Device dropdown item -->
+
+        <DataTemplate x:Key="DeviceTemplate">
+
+            <TextBlock Text="{Binding DisplayName}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding DisplayName}"/>
+
+        </DataTemplate>
 
     </UserControl.Resources>
 
     <Border Background="{StaticResource SurfaceBrush}"
             BorderBrush="{StaticResource BorderBrush}"
             BorderThickness="0,0,0,1"
-            Padding="16,12">
+            Padding="14,10">
 
-        <Grid>
+        <StackPanel>
 
-            <Grid.ColumnDefinitions>
+            <!-- Device configuration -->
+
+            <Grid IsEnabled="{Binding CanChangeDevices}">
+
+                <Grid.ColumnDefinitions>
+
+                    <!-- Audio host -->
+                    <ColumnDefinition Width="155"/>
+
+                    <ColumnDefinition Width="10"/>
+
+                    <!-- Recording device -->
+                    <ColumnDefinition Width="2*"/>
+
+                    <ColumnDefinition Width="10"/>
+
+                    <!-- Playback device -->
+                    <ColumnDefinition Width="2*"/>
+
+                    <ColumnDefinition Width="10"/>
+
+                    <!-- Channels -->
+                    <ColumnDefinition Width="105"/>
+
+                    <ColumnDefinition Width="10"/>
+
+                    <!-- Sample rate -->
+                    <ColumnDefinition Width="120"/>
+
+                    <ColumnDefinition Width="10"/>
+
+                    <!-- Bit depth -->
+                    <ColumnDefinition Width="110"/>
+
+                    <ColumnDefinition Width="10"/>
+
+                    <!-- Refresh -->
+                    <ColumnDefinition Width="38"/>
+
+                </Grid.ColumnDefinitions>
+
+                <!-- Audio host -->
+
+                <StackPanel Grid.Column="0">
+
+                    <StackPanel Orientation="Horizontal">
+
+                        <md:PackIcon Kind="Tune"
+                                     Style="{StaticResource DeviceIcon}"/>
+
+                        <TextBlock Text="AUDIO HOST"
+                                   Style="{StaticResource DeviceLabel}"/>
+
+                    </StackPanel>
+
+                    <ComboBox ItemsSource="{Binding AudioHosts}"
+                              SelectedItem="{Binding SelectedAudioHost, Mode=TwoWay}"
+                              DisplayMemberPath="Name"
+                              ToolTip="{Binding SelectedAudioHost.Description}"/>
+
+                </StackPanel>
 
                 <!-- Recording device -->
-                <ColumnDefinition Width="2*"/>
 
-                <ColumnDefinition Width="12"/>
+                <StackPanel Grid.Column="2">
+
+                    <StackPanel Orientation="Horizontal">
+
+                        <md:PackIcon Kind="Microphone"
+                                     Style="{StaticResource DeviceIcon}"/>
+
+                        <TextBlock Text="RECORDING DEVICE"
+                                   Style="{StaticResource DeviceLabel}"/>
+
+                    </StackPanel>
+
+                    <ComboBox ItemsSource="{Binding RecordingDevices}"
+                              SelectedItem="{Binding SelectedRecordingDevice, Mode=TwoWay}"
+                              ItemTemplate="{StaticResource DeviceTemplate}"
+                              ToolTip="{Binding SelectedRecordingDevice.DisplayName}"/>
+
+                </StackPanel>
 
                 <!-- Playback device -->
-                <ColumnDefinition Width="2*"/>
 
-                <ColumnDefinition Width="12"/>
+                <StackPanel Grid.Column="4">
+
+                    <StackPanel Orientation="Horizontal">
+
+                        <md:PackIcon Kind="Headphones"
+                                     Style="{StaticResource DeviceIcon}"/>
+
+                        <TextBlock Text="PLAYBACK DEVICE"
+                                   Style="{StaticResource DeviceLabel}"/>
+
+                    </StackPanel>
+
+                    <ComboBox ItemsSource="{Binding PlaybackDevices}"
+                              SelectedItem="{Binding SelectedPlaybackDevice, Mode=TwoWay}"
+                              ItemTemplate="{StaticResource DeviceTemplate}"
+                              ToolTip="{Binding SelectedPlaybackDevice.DisplayName}"/>
+
+                </StackPanel>
 
                 <!-- Channels -->
-                <ColumnDefinition Width="110"/>
 
-                <ColumnDefinition Width="12"/>
+                <StackPanel Grid.Column="6">
+
+                    <TextBlock Text="CHANNELS"
+                               Style="{StaticResource DeviceLabel}"/>
+
+                    <ComboBox SelectedIndex="1"
+                              IsEnabled="False">
+
+                        <ComboBoxItem Content="Mono"/>
+                        <ComboBoxItem Content="Stereo"/>
+
+                    </ComboBox>
+
+                </StackPanel>
 
                 <!-- Sample rate -->
-                <ColumnDefinition Width="125"/>
 
-                <ColumnDefinition Width="12"/>
+                <StackPanel Grid.Column="8">
+
+                    <TextBlock Text="SAMPLE RATE"
+                               Style="{StaticResource DeviceLabel}"/>
+
+                    <ComboBox SelectedIndex="1"
+                              IsEnabled="False">
+
+                        <ComboBoxItem Content="44,100 Hz"/>
+                        <ComboBoxItem Content="48,000 Hz"/>
+                        <ComboBoxItem Content="88,200 Hz"/>
+                        <ComboBoxItem Content="96,000 Hz"/>
+                        <ComboBoxItem Content="192,000 Hz"/>
+
+                    </ComboBox>
+
+                </StackPanel>
 
                 <!-- Bit depth -->
-                <ColumnDefinition Width="120"/>
 
-                <ColumnDefinition Width="12"/>
+                <StackPanel Grid.Column="10">
 
-                <!-- Refresh -->
-                <ColumnDefinition Width="40"/>
-
-            </Grid.ColumnDefinitions>
-
-            <!-- Recording device -->
-
-            <StackPanel Grid.Column="0">
-
-                <StackPanel Orientation="Horizontal">
-
-                    <md:PackIcon Kind="Microphone"
-                                 Style="{StaticResource DeviceIcon}"/>
-
-                    <TextBlock Text="RECORDING DEVICE"
+                    <TextBlock Text="BIT DEPTH"
                                Style="{StaticResource DeviceLabel}"/>
+
+                    <ComboBox SelectedIndex="1"
+                              IsEnabled="False">
+
+                        <ComboBoxItem Content="16-bit"/>
+                        <ComboBoxItem Content="24-bit"/>
+                        <ComboBoxItem Content="32-bit Float"/>
+
+                    </ComboBox>
 
                 </StackPanel>
 
-                <ComboBox SelectedIndex="0"
-                          ToolTip="Select recording device">
+                <!-- Refresh devices -->
 
-                    <ComboBoxItem Content="Stereo Mix (Realtek Audio)"/>
-                    <ComboBoxItem Content="Speakers (Loopback)"/>
-                    <ComboBoxItem Content="Microphone"/>
-                    <ComboBoxItem Content="USB Audio Device"/>
-                    <ComboBoxItem Content="Line In"/>
+                <Button Grid.Column="12"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding RefreshDevicesCommand}"
+                        ToolTip="Refresh Audio Devices"
+                        VerticalAlignment="Bottom">
 
-                </ComboBox>
+                    <md:PackIcon Kind="Refresh"
+                                 Width="21"
+                                 Height="21"
+                                 Foreground="{StaticResource TextSecondaryBrush}"/>
 
-            </StackPanel>
+                </Button>
 
-            <!-- Playback device -->
+            </Grid>
 
-            <StackPanel Grid.Column="2">
+            <!-- Device warnings -->
 
-                <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding DeviceMessage}"
+                       Foreground="{StaticResource WarningBrush}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Margin="0,8,0,0">
 
-                    <md:PackIcon Kind="Headphones"
-                                 Style="{StaticResource DeviceIcon}"/>
+                <TextBlock.Style>
 
-                    <TextBlock Text="PLAYBACK DEVICE"
-                               Style="{StaticResource DeviceLabel}"/>
+                    <Style TargetType="TextBlock"
+                           BasedOn="{StaticResource {x:Type TextBlock}}">
 
-                </StackPanel>
+                        <Style.Triggers>
 
-                <ComboBox SelectedIndex="0"
-                          ToolTip="Select playback device">
+                            <DataTrigger Binding="{Binding DeviceMessage}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
 
-                    <ComboBoxItem Content="Speakers (Realtek Audio)"/>
-                    <ComboBoxItem Content="Headphones"/>
-                    <ComboBoxItem Content="USB Audio Device"/>
+                        </Style.Triggers>
 
-                </ComboBox>
+                    </Style>
 
-            </StackPanel>
+                </TextBlock.Style>
 
-            <!-- Recording channels -->
+            </TextBlock>
 
-            <StackPanel Grid.Column="4">
-
-                <TextBlock Text="CHANNELS"
-                           Height="17"
-                           Style="{StaticResource DeviceLabel}"/>
-
-                <ComboBox SelectedIndex="1"
-                          ToolTip="Recording channels">
-
-                    <ComboBoxItem Content="Mono"/>
-                    <ComboBoxItem Content="Stereo"/>
-
-                </ComboBox>
-
-            </StackPanel>
-
-            <!-- Sample rate -->
-
-            <StackPanel Grid.Column="6">
-
-                <TextBlock Text="SAMPLE RATE"
-                           Height="17"
-                           Style="{StaticResource DeviceLabel}"/>
-
-                <ComboBox SelectedIndex="1"
-                          ToolTip="Recording sample rate">
-
-                    <ComboBoxItem Content="44,100 Hz"/>
-                    <ComboBoxItem Content="48,000 Hz"/>
-                    <ComboBoxItem Content="88,200 Hz"/>
-                    <ComboBoxItem Content="96,000 Hz"/>
-                    <ComboBoxItem Content="192,000 Hz"/>
-
-                </ComboBox>
-
-            </StackPanel>
-
-            <!-- Bit depth -->
-
-            <StackPanel Grid.Column="8">
-
-                <TextBlock Text="BIT DEPTH"
-                           Height="17"
-                           Style="{StaticResource DeviceLabel}"/>
-
-                <ComboBox SelectedIndex="1"
-                          ToolTip="Recording bit depth">
-
-                    <ComboBoxItem Content="16-bit"/>
-                    <ComboBoxItem Content="24-bit"/>
-                    <ComboBoxItem Content="32-bit Float"/>
-
-                </ComboBox>
-
-            </StackPanel>
-
-            <!-- Refresh devices -->
-
-            <Button Grid.Column="10"
-                    Style="{StaticResource IconButton}"
-                    ToolTip="Refresh audio devices"
-                    VerticalAlignment="Bottom"
-                    IsEnabled="False">
-
-                <md:PackIcon Kind="Refresh"
-                             Width="21"
-                             Height="21"/>
-
-            </Button>
-
-        </Grid>
+        </StackPanel>
 
     </Border>
 

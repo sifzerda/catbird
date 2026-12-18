@@ -2,6 +2,7 @@ using System.Text;
 using System.Windows;
 using Catbird.Models.Audio;
 using Catbird.Services.Audio.Devices;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Catbird.ViewModels;
@@ -12,7 +13,293 @@ public partial class MainViewModel
 
     private readonly AudioDeviceService audioDeviceService = new();
 
-    // Inspect available audio devices
+    // Remember selections independently for each host
+
+    private readonly Dictionary<AudioHostType, AudioDeviceInfo> recordingPreferences = new();
+
+    private readonly Dictionary<AudioHostType, AudioDeviceInfo> playbackPreferences = new();
+
+    private bool isRefreshingDevices;
+
+    // Available audio hosts
+
+    [ObservableProperty]
+    private IReadOnlyList<AudioHostInfo> audioHosts =
+        Array.Empty<AudioHostInfo>();
+
+    // Available devices
+
+    [ObservableProperty]
+    private IReadOnlyList<AudioDeviceInfo> recordingDevices =
+        Array.Empty<AudioDeviceInfo>();
+
+    [ObservableProperty]
+    private IReadOnlyList<AudioDeviceInfo> playbackDevices =
+        Array.Empty<AudioDeviceInfo>();
+
+    // Selected audio host
+
+    [ObservableProperty]
+    private AudioHostInfo? selectedAudioHost;
+
+    // Selected recording device
+
+    [ObservableProperty]
+    private AudioDeviceInfo? selectedRecordingDevice;
+
+    // Selected playback device
+
+    [ObservableProperty]
+    private AudioDeviceInfo? selectedPlaybackDevice;
+
+    // Device notifications
+
+    [ObservableProperty]
+    private string deviceMessage = string.Empty;
+
+    public bool CanChangeDevices =>
+        !IsRecording && !IsPlaying && !IsGeneratingTestAudio;
+
+    // Initialise audio devices
+
+    private void InitialiseAudioDevices()
+    {
+        AudioHosts = audioHostService.GetAvailableHosts();
+
+        SelectedAudioHost = AudioHosts.FirstOrDefault(
+            host => host.Type == AudioHostType.Wasapi)
+            ?? AudioHosts.FirstOrDefault();
+    }
+
+    // Respond to audio host changes
+
+    partial void OnSelectedAudioHostChanged(AudioHostInfo? value)
+    {
+        if (value == null || isRefreshingDevices)
+            return;
+
+        LoadAudioDevices();
+    }
+
+    // Remember recording device
+
+    partial void OnSelectedRecordingDeviceChanged(AudioDeviceInfo? value)
+    {
+        if (isRefreshingDevices || value == null)
+            return;
+
+        recordingPreferences[value.Host] = value;
+
+        UpdateDeviceMessage();
+    }
+
+    // Remember playback device
+
+    partial void OnSelectedPlaybackDeviceChanged(AudioDeviceInfo? value)
+    {
+        if (isRefreshingDevices || value == null)
+            return;
+
+        playbackPreferences[value.Host] = value;
+
+        UpdateDeviceMessage();
+    }
+
+    // Refresh audio devices
+
+    [RelayCommand]
+    private void RefreshDevices()
+    {
+        if (!CanChangeDevices)
+            return;
+
+        LoadAudioDevices();
+    }
+
+    // Discover recording and playback devices
+
+    private void LoadAudioDevices()
+    {
+        if (SelectedAudioHost == null || isRefreshingDevices)
+            return;
+
+        isRefreshingDevices = true;
+
+        try
+        {
+            var host = SelectedAudioHost.Type;
+
+            recordingPreferences.TryGetValue(
+                host, out var previousRecording);
+
+            playbackPreferences.TryGetValue(
+                host, out var previousPlayback);
+
+            var inputs = audioDeviceService.GetRecordingDevices(host);
+
+            var outputs = audioDeviceService.GetPlaybackDevices(host);
+
+            RecordingDevices = inputs
+                .OrderByDescending(device => device.IsLoopback)
+                .ThenByDescending(device => device.IsDefault)
+                .ThenBy(device => device.Name)
+                .ToArray();
+
+            PlaybackDevices = outputs
+                .OrderByDescending(device => device.IsDefault)
+                .ThenBy(device => device.Name)
+                .ToArray();
+
+            // Restore the previous recording device
+
+            if (previousRecording != null)
+            {
+                SelectedRecordingDevice = FindDevice(
+                    RecordingDevices, previousRecording);
+            }
+            else
+            {
+                SelectedRecordingDevice =
+                    GetPreferredRecordingDevice(RecordingDevices);
+            }
+
+            // Restore the previous playback device
+
+            if (previousPlayback != null)
+            {
+                SelectedPlaybackDevice = FindDevice(
+                    PlaybackDevices, previousPlayback);
+            }
+            else
+            {
+                SelectedPlaybackDevice = PlaybackDevices
+                    .FirstOrDefault(device => device.IsDefault)
+                    ?? PlaybackDevices.FirstOrDefault();
+            }
+
+            // Remember successful selections
+
+            if (SelectedRecordingDevice != null)
+                recordingPreferences[host] = SelectedRecordingDevice;
+
+            if (SelectedPlaybackDevice != null)
+                playbackPreferences[host] = SelectedPlaybackDevice;
+
+            UpdateDeviceMessage();
+        }
+        catch (Exception ex)
+        {
+            RecordingDevices = Array.Empty<AudioDeviceInfo>();
+
+            PlaybackDevices = Array.Empty<AudioDeviceInfo>();
+
+            SelectedRecordingDevice = null;
+
+            SelectedPlaybackDevice = null;
+
+            DeviceMessage = $"Audio device detection failed: {ex.Message}";
+        }
+        finally
+        {
+            isRefreshingDevices = false;
+        }
+    }
+
+    // Match previously selected devices
+
+    private static AudioDeviceInfo? FindDevice(
+        IReadOnlyList<AudioDeviceInfo> devices,
+        AudioDeviceInfo previous)
+    {
+        if (previous.Host == AudioHostType.MME)
+        {
+            // MME device numbers can change after reconnecting hardware.
+
+            var matches = devices.Where(device =>
+                device.Name == previous.Name &&
+                device.DeviceType == previous.DeviceType).ToArray();
+
+            return matches.Length == 1 ? matches[0] : null;
+        }
+
+        return devices.FirstOrDefault(device =>
+            device.Id == previous.Id &&
+            device.DeviceType == previous.DeviceType &&
+            device.Host == previous.Host);
+    }
+
+    // Preferred recording device
+
+    private static AudioDeviceInfo? GetPreferredRecordingDevice(
+        IReadOnlyList<AudioDeviceInfo> devices)
+    {
+        // Default Windows playback loopback
+
+        var defaultLoopback = devices.FirstOrDefault(
+            device => device.IsLoopback && device.IsDefault);
+
+        if (defaultLoopback != null)
+            return defaultLoopback;
+
+        // Stereo Mix
+
+        var stereoMix = devices.FirstOrDefault(device =>
+            device.Name.Contains(
+                "Stereo Mix", StringComparison.OrdinalIgnoreCase));
+
+        if (stereoMix != null)
+            return stereoMix;
+
+        // Other loopback source
+
+        var loopback = devices.FirstOrDefault(
+            device => device.IsLoopback);
+
+        if (loopback != null)
+            return loopback;
+
+        // Default microphone or input
+
+        return devices.FirstOrDefault(device => device.IsDefault)
+            ?? devices.FirstOrDefault();
+    }
+
+    // Device status
+
+    private void UpdateDeviceMessage()
+    {
+        if (RecordingDevices.Count == 0)
+        {
+            DeviceMessage = "No recording devices detected.";
+            return;
+        }
+
+        if (SelectedRecordingDevice == null)
+        {
+            DeviceMessage =
+                "The previous recording device is unavailable. Select another device.";
+
+            return;
+        }
+
+        if (PlaybackDevices.Count == 0)
+        {
+            DeviceMessage = "No playback devices detected.";
+            return;
+        }
+
+        if (SelectedPlaybackDevice == null)
+        {
+            DeviceMessage =
+                "The previous playback device is unavailable. Select another device.";
+
+            return;
+        }
+
+        DeviceMessage = string.Empty;
+    }
+
+    // Development audio device report
 
     [RelayCommand]
     private void InspectAudioDevices()
@@ -30,90 +317,56 @@ public partial class MainViewModel
 
             try
             {
-                var inputs = audioDeviceService.GetRecordingDevices(
-                    host.Type);
+                var inputs = audioDeviceService.GetRecordingDevices(host.Type);
 
-                var outputs = audioDeviceService.GetPlaybackDevices(
-                    host.Type);
-
-                // Recording inputs
+                var outputs = audioDeviceService.GetPlaybackDevices(host.Type);
 
                 report.AppendLine();
                 report.AppendLine("RECORDING INPUTS");
 
-                var recordingInputs = inputs
-                    .Where(device => device.IsInput)
-                    .ToList();
-
-                if (recordingInputs.Count == 0)
-                    report.AppendLine("  No active inputs found.");
-
-                foreach (var device in recordingInputs)
+                foreach (var device in inputs.Where(device => device.IsInput))
                 {
-                    string marker = device.IsDefault
-                        ? " [Default]"
-                        : string.Empty;
+                    string marker = device.IsDefault ? " [Default]" : "";
 
                     report.AppendLine($"  {device.DisplayName}{marker}");
                 }
-
-                // Loopback inputs
 
                 if (host.SupportsLoopback)
                 {
                     report.AppendLine();
                     report.AppendLine("SYSTEM AUDIO / LOOPBACK");
 
-                    var loopbackInputs = inputs
-                        .Where(device => device.IsLoopback)
-                        .ToList();
-
-                    if (loopbackInputs.Count == 0)
-                        report.AppendLine("  No loopback sources found.");
-
-                    foreach (var device in loopbackInputs)
+                    foreach (var device in inputs.Where(device => device.IsLoopback))
                     {
                         string marker = device.IsDefault
                             ? " [Default Output]"
-                            : string.Empty;
+                            : "";
 
                         report.AppendLine($"  {device.DisplayName}{marker}");
                     }
                 }
 
-                // Playback outputs
-
                 report.AppendLine();
                 report.AppendLine("PLAYBACK OUTPUTS");
 
-                if (outputs.Count == 0)
-                    report.AppendLine("  No active outputs found.");
-
                 foreach (var device in outputs)
                 {
-                    string marker = device.IsDefault
-                        ? " [Default]"
-                        : string.Empty;
+                    string marker = device.IsDefault ? " [Default]" : "";
 
                     report.AppendLine($"  {device.DisplayName}{marker}");
                 }
             }
             catch (Exception ex)
             {
-                report.AppendLine($"  Device detection failed: {ex.Message}");
+                report.AppendLine($"Device detection failed: {ex.Message}");
             }
 
             report.AppendLine();
-            report.AppendLine();
         }
-
-        string result = report.ToString();
-
-        System.Diagnostics.Debug.WriteLine(result);
 
         MessageBox.Show(
             Application.Current.MainWindow,
-            result,
+            report.ToString(),
             "Catbird - Audio Device Report",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

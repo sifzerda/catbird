@@ -29,6 +29,8 @@ public partial class MainViewModel
         sessionManager.PropertyChanged += SessionManager_PropertyChanged;
 
         sessionManager.Initialise();
+
+        InitialiseAudioDevices();
     }
 
     // Active session changed

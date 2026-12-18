@@ -27,6 +27,10 @@
             Modifiers="Control"
             Command="{Binding OpenRecordingManagerCommand}"/>
 
+        <KeyBinding Key="R"
+            Modifiers="Control"
+            Command="{Binding RefreshDevicesCommand}"/>
+
         <KeyBinding Key="Tab"
                     Modifiers="Control"
                     Command="{Binding NextSessionCommand}"/>

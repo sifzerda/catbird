@@ -13,6 +13,7 @@ public partial class MainViewModel
     private readonly AudioStorageService audioStorageService = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeDevices))]
     private bool isGeneratingTestAudio;
 
     public event EventHandler? AudioChanged;

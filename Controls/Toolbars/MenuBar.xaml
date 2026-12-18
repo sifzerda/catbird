@@ -176,6 +176,13 @@
 
                 <MenuItem Header="_Audio">
 
+                    <MenuItem Header="Refresh Audio Devices"
+          InputGestureText="Ctrl+R"
+          Command="{Binding RefreshDevicesCommand}"
+          IsEnabled="{Binding CanChangeDevices}"/>
+
+                    <Separator/>
+
                     <MenuItem Header="Amplify..."
                               IsEnabled="False"/>
 

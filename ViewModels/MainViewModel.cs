@@ -19,9 +19,11 @@ public partial class MainViewModel : ObservableObject
     // Audio state
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeDevices))]
     private bool isRecording;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChangeDevices))]
     private bool isPlaying;
 
     [ObservableProperty]
