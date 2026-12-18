@@ -3,86 +3,75 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:toolbars="clr-namespace:Carbon.Controls.Toolbars"
         xmlns:workspace="clr-namespace:Carbon.Controls.Workspace"
+        xmlns:panels="clr-namespace:Carbon.Controls.Panels"
         Title="{Binding ApplicationTitle}"
         Width="1400"
         Height="850"
         MinWidth="950"
-        MinHeight="600"
+        MinHeight="650"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}"
         FontFamily="{StaticResource PrimaryFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
+    <!-- Keyboard shortcuts -->
+
+    <Window.InputBindings>
+
+        <KeyBinding Key="A"
+                    Modifiers="Control"
+                    Command="{Binding SelectAllCommand}"/>
+
+        <KeyBinding Key="Escape"
+                    Command="{Binding ClearSelectionCommand}"/>
+
+    </Window.InputBindings>
+
+    <!-- Application layout -->
+
     <Grid>
 
         <Grid.RowDefinitions>
 
-            <!-- Menu bar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Transport toolbar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Editing toolbar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Device toolbar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Audio workspace -->
             <RowDefinition Height="*"/>
-
-            <!-- Selection panel -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Status bar -->
             <RowDefinition Height="Auto"/>
 
         </Grid.RowDefinitions>
 
-        <!-- Menu bar -->
+        <!-- Menu -->
 
         <toolbars:MenuBar Grid.Row="0"/>
 
-        <!-- Transport toolbar -->
+        <!-- Playback controls -->
 
         <toolbars:TransportToolbar Grid.Row="1"/>
 
-        <!-- Editing toolbar -->
+        <!-- Editing controls -->
 
         <toolbars:EditingToolbar Grid.Row="2"/>
 
-        <!-- Device toolbar -->
+        <!-- Recording devices -->
 
         <toolbars:DeviceToolbar Grid.Row="3"/>
 
-        <!-- Audio workspace -->
+        <!-- Waveform editor -->
 
         <workspace:AudioWorkspace Grid.Row="4"
                                   Margin="12"/>
 
-        <!-- Temporary status bar -->
+        <!-- Selection information -->
 
-        <Border Grid.Row="6"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="16,8">
+        <panels:SelectionPanel Grid.Row="5"/>
 
-            <Grid>
+        <!-- Status bar -->
 
-                <TextBlock Text="{Binding StatusMessage}"
-                           FontSize="12"
-                           Foreground="{StaticResource PlayingBrush}"/>
-
-                <TextBlock Text="Carbon"
-                           Style="{StaticResource SecondaryText}"
-                           HorizontalAlignment="Right"/>
-
-            </Grid>
-
-        </Border>
+        <panels:AudioStatusBar Grid.Row="6"/>
 
     </Grid>
 

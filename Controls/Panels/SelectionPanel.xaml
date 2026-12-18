@@ -1,0 +1,169 @@
+<UserControl x:Class="Carbon.Controls.Panels.SelectionPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+
+        <!-- Measurement labels -->
+
+        <Style x:Key="InfoLabel"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource LabelText}">
+
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+
+        </Style>
+
+        <!-- Measurement values -->
+
+        <Style x:Key="InfoValue"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource MeasurementText}">
+
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+
+        </Style>
+
+        <!-- Selection measurements -->
+
+        <Style x:Key="SelectionValue"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource InfoValue}">
+
+            <Style.Triggers>
+
+                <DataTrigger Binding="{Binding HasSelection}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                </DataTrigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+        <!-- Measurement container -->
+
+        <Style x:Key="InfoContainer" TargetType="Border">
+
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,1,0"/>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <Border Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="0,1,0,0">
+
+        <UniformGrid Columns="6">
+
+            <!-- Current position -->
+
+            <Border Style="{StaticResource InfoContainer}">
+
+                <StackPanel>
+
+                    <TextBlock Text="POSITION"
+                               Style="{StaticResource InfoLabel}"/>
+
+                    <TextBlock Text="{Binding CurrentPosition,
+                               StringFormat={}{0:hh\\:mm\\:ss\\.fff}}"
+                               Style="{StaticResource InfoValue}"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Total duration -->
+
+            <Border Style="{StaticResource InfoContainer}">
+
+                <StackPanel>
+
+                    <TextBlock Text="DURATION"
+                               Style="{StaticResource InfoLabel}"/>
+
+                    <TextBlock Text="{Binding Duration,
+                               StringFormat={}{0:hh\\:mm\\:ss\\.fff}}"
+                               Style="{StaticResource InfoValue}"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Selection start -->
+
+            <Border Style="{StaticResource InfoContainer}">
+
+                <StackPanel>
+
+                    <TextBlock Text="SELECTION START"
+                               Style="{StaticResource InfoLabel}"/>
+
+                    <TextBlock Text="{Binding SelectionStart,
+                               StringFormat={}{0:hh\\:mm\\:ss\\.fff}}"
+                               Style="{StaticResource SelectionValue}"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Selection end -->
+
+            <Border Style="{StaticResource InfoContainer}">
+
+                <StackPanel>
+
+                    <TextBlock Text="SELECTION END"
+                               Style="{StaticResource InfoLabel}"/>
+
+                    <TextBlock Text="{Binding SelectionEnd,
+                               StringFormat={}{0:hh\\:mm\\:ss\\.fff}}"
+                               Style="{StaticResource SelectionValue}"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Selection duration -->
+
+            <Border Style="{StaticResource InfoContainer}">
+
+                <StackPanel>
+
+                    <TextBlock Text="SELECTION LENGTH"
+                               Style="{StaticResource InfoLabel}"/>
+
+                    <TextBlock Text="{Binding SelectionDuration,
+                               StringFormat={}{0:hh\\:mm\\:ss\\.fff}}"
+                               Style="{StaticResource SelectionValue}"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <!-- Selected frames -->
+
+            <Border Style="{StaticResource InfoContainer}"
+                    BorderThickness="0">
+
+                <StackPanel>
+
+                    <TextBlock Text="SELECTED FRAMES"
+                               Style="{StaticResource InfoLabel}"/>
+
+                    <TextBlock Text="{Binding SelectedFrames, StringFormat={}{0:N0}}"
+                               Style="{StaticResource SelectionValue}"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </UniformGrid>
+
+    </Border>
+
+</UserControl>

@@ -16,6 +16,7 @@
             <Setter Property="MinHeight" Value="34"/>
             <Setter Property="Margin" Value="1,0"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
 
             <Style.Triggers>
 
@@ -28,7 +29,7 @@
 
         </Style>
 
-        <!-- Default editing icon size -->
+        <!-- Default icon size -->
 
         <Style TargetType="md:PackIcon">
 
@@ -72,14 +73,16 @@
                 <!-- History -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Undo (Ctrl+Z)">
+                        ToolTip="Undo (Ctrl+Z)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="Undo"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Redo (Ctrl+Y)">
+                        ToolTip="Redo (Ctrl+Y)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="Redo"/>
 
@@ -90,28 +93,32 @@
                 <!-- Clipboard -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Cut (Ctrl+X)">
+                        ToolTip="Cut (Ctrl+X)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="ContentCut"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Copy (Ctrl+C)">
+                        ToolTip="Copy (Ctrl+C)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="ContentCopy"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Paste (Ctrl+V)">
+                        ToolTip="Paste (Ctrl+V)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="ContentPaste"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Delete (Del)">
+                        ToolTip="Delete (Del)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="DeleteOutline"/>
 
@@ -122,6 +129,7 @@
                 <!-- Selection -->
 
                 <Button Style="{StaticResource EditButton}"
+                        Command="{Binding SelectAllCommand}"
                         ToolTip="Select All (Ctrl+A)">
 
                     <md:PackIcon Kind="SelectAll"/>
@@ -129,14 +137,25 @@
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Trim to Selection (Ctrl+T)">
+                        Command="{Binding ClearSelectionCommand}"
+                        IsEnabled="{Binding HasSelection}"
+                        ToolTip="Clear Selection (Esc)">
+
+                    <md:PackIcon Kind="SelectOff"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Trim to Selection (Ctrl+T)"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="Crop"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Silence Selection">
+                        ToolTip="Silence Selection"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="VolumeOff"/>
 
@@ -147,14 +166,16 @@
                 <!-- Audio processing -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Amplify or Attenuate">
+                        ToolTip="Amplify or Attenuate"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="VolumeHigh"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Normalise Audio">
+                        ToolTip="Normalise Audio"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="Equalizer"/>
 
@@ -169,7 +190,8 @@
                         VerticalAlignment="Center">
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Zoom Out">
+                        ToolTip="Zoom Out"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="MagnifyMinus"/>
 
@@ -181,7 +203,8 @@
                            Width="54"/>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Zoom In">
+                        ToolTip="Zoom In"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="MagnifyPlus"/>
 
@@ -190,7 +213,8 @@
                 <Border Style="{StaticResource ToolbarDivider}"/>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Fit Audio to Window">
+                        ToolTip="Fit Audio to Window"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="FitToScreenOutline"/>
 

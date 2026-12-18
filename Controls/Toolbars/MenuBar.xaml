@@ -113,7 +113,12 @@
 
                     <MenuItem Header="Select All"
                               InputGestureText="Ctrl+A"
-                              IsEnabled="False"/>
+                              Command="{Binding SelectAllCommand}"/>
+
+                    <MenuItem Header="Clear Selection"
+                              InputGestureText="Esc"
+                              Command="{Binding ClearSelectionCommand}"
+                              IsEnabled="{Binding HasSelection}"/>
 
                     <MenuItem Header="Trim Selection"
                               InputGestureText="Ctrl+T"
