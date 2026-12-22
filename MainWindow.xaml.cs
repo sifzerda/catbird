@@ -19,12 +19,22 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
+        Closed += MainWindow_Closed;
     }
 
     // Application startup and recording recovery
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        if (!string.IsNullOrWhiteSpace(viewModel.SettingsWarning))
+        {
+            MessageBox.Show(
+                this,
+                viewModel.SettingsWarning,
+                "Catbird - Audio Preferences",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
         if (viewModel.RecoveryResults.Count > 0)
         {
             var results = viewModel.RecoveryResults;
@@ -44,10 +54,7 @@ public partial class MainWindow : Window
                     : $"{result.RecordingName}\n{result.Message}";
             });
 
-            string message =
-                $"Recordings recovered: {recovered}\n" +
-                $"Requiring attention: {attention}\n\n" +
-                string.Join("\n\n", details);
+            string message = $"Recordings recovered: {recovered}\n" + $"Requiring attention: {attention}\n\n" + string.Join("\n\n", details);
 
             if (results.Count > 10)
                 message += $"\n\n{results.Count - 10} additional recordings.";
@@ -65,9 +72,7 @@ public partial class MainWindow : Window
         if (viewModel.SessionLoadErrors.Count == 0)
             return;
 
-        string errors = string.Join(
-            Environment.NewLine,
-            viewModel.SessionLoadErrors);
+        string errors = string.Join(Environment.NewLine, viewModel.SessionLoadErrors);
 
         MessageBox.Show(
             this,
@@ -87,12 +92,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(
-                this,
-                "Please wait for the current project operation to finish.",
-                "Catbird",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show(this, "Please wait for the current project operation to finish.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -103,12 +103,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(
-                this,
-                "Please stop recording before closing Catbird.",
-                "Catbird",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show(this, "Please stop recording before closing Catbird.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -119,12 +114,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(
-                this,
-                "Please wait for the test recording to finish.",
-                "Catbird",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show(this, "Please wait for the test recording to finish.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -140,12 +130,24 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(
-                this,
-                $"Catbird could not preserve your sessions.\n\n{ex.Message}",
-                "Unable to Save Sessions",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            MessageBox.Show(this, $"Catbird could not preserve your sessions.\n\n{ex.Message}", "Unable to Save Sessions", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    // Final cleanup, runs only once the window has actually closed
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        viewModel.DisposeDeviceMonitoring();
+
+        try
+        {
+            viewModel.SaveSettings();
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+        {
+            MessageBox.Show($"Unable to save audio preferences.\n\n{ex.Message}", "Catbird - Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
 }

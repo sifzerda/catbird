@@ -1,3 +1,5 @@
+// ViewModels/MainViewModel.Devices.cs
+
 using System.Text;
 using System.Windows;
 using Catbird.Models.Audio;
@@ -67,8 +69,12 @@ public partial class MainViewModel
         AudioHosts = audioHostService.GetAvailableHosts();
 
         SelectedAudioHost = AudioHosts.FirstOrDefault(
-            host => host.Type == AudioHostType.Wasapi)
-            ?? AudioHosts.FirstOrDefault();
+            host => host.Type == settings.SelectedAudioHost);
+
+        SelectedAudioHost ??= AudioHosts.FirstOrDefault(
+            host => host.Type == AudioHostType.Wasapi);
+
+        SelectedAudioHost ??= AudioHosts.FirstOrDefault();
     }
 
     // Respond to audio host changes

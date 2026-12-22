@@ -80,10 +80,9 @@ public partial class MainViewModel
                 return;
             }
 
-            var previous = SelectedRecordingFormat;
+            formatPreferences.TryGetValue(SelectedRecordingDevice.Host, out var previous);
 
-            supportedFormats = audioFormatService.GetSupportedFormats(
-                SelectedRecordingDevice);
+            supportedFormats = audioFormatService.GetSupportedFormats(SelectedRecordingDevice);
 
             if (supportedFormats.Count == 0)
             {
@@ -153,6 +152,11 @@ public partial class MainViewModel
         SelectedBitDepthOption = format.BitDepthText;
 
         SelectedRecordingFormat = format;
+
+        if (SelectedRecordingDevice != null)
+        {
+            formatPreferences[SelectedRecordingDevice.Host] = format;
+        }
 
         NotifyFormatAvailability();
     }

@@ -1,3 +1,5 @@
+// Services/Audio/Devices/AudioFormatService.cs
+
 using System.Runtime.InteropServices;
 using Catbird.Models.Audio;
 using NAudio.CoreAudioApi;
@@ -7,27 +9,11 @@ namespace Catbird.Services.Audio.Devices;
 
 public sealed class AudioFormatService
 {
-    private static readonly int[] SampleRates =
-    [
-        44100,
-        48000,
-        88200,
-        96000,
-        192000
-    ];
+    private static readonly int[] SampleRates = [ 44100, 48000, 88200, 96000, 192000 ];
 
-    private static readonly int[] ChannelCounts =
-    [
-        1,
-        2
-    ];
+    private static readonly int[] ChannelCounts = [ 1, 2 ];
 
-    private static readonly (int Bits, bool IsFloat)[] BitDepths =
-    [
-        (16, false),
-        (24, false),
-        (32, true)
-    ];
+    private static readonly (int Bits, bool IsFloat)[] BitDepths = [ (16, false), (24, false), (32, true) ];
 
     private static readonly Guid FloatSubFormat = new("00000003-0000-0010-8000-00AA00389B71");
 
@@ -37,8 +23,7 @@ public sealed class AudioFormatService
 
     // Retrieve recording formats
 
-    public IReadOnlyList<RecordingFormat> GetSupportedFormats(
-        AudioDeviceInfo device)
+    public IReadOnlyList<RecordingFormat> GetSupportedFormats(AudioDeviceInfo device)
     {
         return device.Host switch
         {
@@ -51,12 +36,13 @@ public sealed class AudioFormatService
 
     // Read Windows shared audio mix format
 
-    private static IReadOnlyList<RecordingFormat> GetWasapiFormats(
-        AudioDeviceInfo device)
+    // Read Windows shared audio mix format
+
+    private static IReadOnlyList<RecordingFormat> GetWasapiFormats(AudioDeviceInfo device)
     {
         using var enumerator = new MMDeviceEnumerator();
         using var endpoint = enumerator.GetDevice(device.Id);
-        using var client = endpoint.AudioClient;
+        using var client = endpoint.CreateAudioClient();
 
         var format = client.MixFormat;
 
@@ -73,15 +59,11 @@ public sealed class AudioFormatService
             throw new NotSupportedException("This device uses an unsupported audio encoding.");
 
         if (format.Channels is < 1 or > 2)
-            throw new NotSupportedException($"This device uses {format.Channels} channels. " + "Multichannel downmixing is not implemented yet.");
+            throw new NotSupportedException($"This device uses {format.Channels} channels. Multichannel downmixing is not implemented yet.");
 
         return
         [
-            new RecordingFormat(
-                format.SampleRate,
-                format.Channels,
-                format.BitsPerSample,
-                isFloat)
+            new RecordingFormat(format.SampleRate, format.Channels, format.BitsPerSample, isFloat)
         ];
     }
 

@@ -181,6 +181,10 @@
           Command="{Binding RefreshDevicesCommand}"
           IsEnabled="{Binding CanChangeDevices}"/>
 
+                    <MenuItem Header="Reset Audio Preferences..."
+          Command="{Binding ResetAudioPreferencesCommand}"
+          IsEnabled="{Binding CanChangeDevices}"/>
+
                     <Separator/>
 
                     <MenuItem Header="Amplify..."

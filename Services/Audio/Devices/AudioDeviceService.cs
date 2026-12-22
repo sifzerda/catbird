@@ -14,7 +14,6 @@ public sealed class AudioDeviceService
         return host switch
         {
             AudioHostType.Wasapi => GetWasapiRecordingDevices(),
-
             AudioHostType.MME => GetMmeRecordingDevices(),
 
             _ => Array.Empty<AudioDeviceInfo>()
@@ -23,13 +22,11 @@ public sealed class AudioDeviceService
 
     // Retrieve available playback devices
 
-    public IReadOnlyList<AudioDeviceInfo> GetPlaybackDevices(
-        AudioHostType host)
+    public IReadOnlyList<AudioDeviceInfo> GetPlaybackDevices(AudioHostType host)
     {
         return host switch
         {
             AudioHostType.Wasapi => GetWasapiPlaybackDevices(),
-
             AudioHostType.MME => GetMmePlaybackDevices(),
 
             _ => Array.Empty<AudioDeviceInfo>()
@@ -44,17 +41,12 @@ public sealed class AudioDeviceService
 
         using var enumerator = new MMDeviceEnumerator();
 
-        string? defaultInput = GetDefaultDeviceId(
-            enumerator, DataFlow.Capture);
-
-        string? defaultOutput = GetDefaultDeviceId(
-            enumerator, DataFlow.Render);
+        string? defaultInput = GetDefaultDeviceId(enumerator, DataFlow.Capture);
+        string? defaultOutput = GetDefaultDeviceId(enumerator, DataFlow.Render);
 
         // Physical and virtual recording inputs
 
-        var inputs = enumerator.EnumerateAudioEndPoints(
-            DataFlow.Capture,
-            DeviceState.Active);
+        var inputs = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active);
 
         foreach (var device in inputs)
         {
@@ -64,11 +56,8 @@ public sealed class AudioDeviceService
                 {
                     Id = device.ID,
                     Name = device.FriendlyName,
-
                     Host = AudioHostType.Wasapi,
-
                     DeviceType = AudioDeviceType.Input,
-
                     IsDefault = device.ID == defaultInput
                 });
             }
@@ -76,9 +65,7 @@ public sealed class AudioDeviceService
 
         // System audio loopback sources
 
-        var outputs = enumerator.EnumerateAudioEndPoints(
-            DataFlow.Render,
-            DeviceState.Active);
+        var outputs = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
 
         foreach (var device in outputs)
         {
@@ -88,11 +75,8 @@ public sealed class AudioDeviceService
                 {
                     Id = device.ID,
                     Name = device.FriendlyName,
-
                     Host = AudioHostType.Wasapi,
-
                     DeviceType = AudioDeviceType.Loopback,
-
                     IsDefault = device.ID == defaultOutput
                 });
             }
@@ -106,15 +90,9 @@ public sealed class AudioDeviceService
     private static List<AudioDeviceInfo> GetWasapiPlaybackDevices()
     {
         var devices = new List<AudioDeviceInfo>();
-
         using var enumerator = new MMDeviceEnumerator();
-
-        string? defaultOutput = GetDefaultDeviceId(
-            enumerator, DataFlow.Render);
-
-        var outputs = enumerator.EnumerateAudioEndPoints(
-            DataFlow.Render,
-            DeviceState.Active);
+        string? defaultOutput = GetDefaultDeviceId(enumerator, DataFlow.Render);
+        var outputs = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
 
         foreach (var device in outputs)
         {
@@ -124,11 +102,8 @@ public sealed class AudioDeviceService
                 {
                     Id = device.ID,
                     Name = device.FriendlyName,
-
                     Host = AudioHostType.Wasapi,
-
                     DeviceType = AudioDeviceType.Output,
-
                     IsDefault = device.ID == defaultOutput
                 });
             }
@@ -139,14 +114,11 @@ public sealed class AudioDeviceService
 
     // Default Windows audio endpoint
 
-    private static string? GetDefaultDeviceId(
-        MMDeviceEnumerator enumerator,
-        DataFlow flow)
+    private static string? GetDefaultDeviceId(MMDeviceEnumerator enumerator, DataFlow flow)
     {
         try
         {
-            using var device = enumerator.GetDefaultAudioEndpoint(
-                flow, Role.Multimedia);
+            using var device = enumerator.GetDefaultAudioEndpoint(flow, Role.Multimedia);
 
             return device.ID;
         }
@@ -161,7 +133,6 @@ public sealed class AudioDeviceService
     private static List<AudioDeviceInfo> GetMmeRecordingDevices()
     {
         var devices = new List<AudioDeviceInfo>();
-
         int count = WaveIn.DeviceCount;
 
         for (int i = 0; i < count; i++)
@@ -171,13 +142,9 @@ public sealed class AudioDeviceService
             devices.Add(new AudioDeviceInfo
             {
                 Id = $"mme-input-{i}",
-
                 Name = capabilities.ProductName,
-
                 Host = AudioHostType.MME,
-
                 DeviceType = AudioDeviceType.Input,
-
                 DeviceNumber = i
             });
         }
@@ -190,7 +157,6 @@ public sealed class AudioDeviceService
     private static List<AudioDeviceInfo> GetMmePlaybackDevices()
     {
         var devices = new List<AudioDeviceInfo>();
-
         int count = WaveOut.DeviceCount;
 
         for (int i = 0; i < count; i++)
@@ -200,13 +166,9 @@ public sealed class AudioDeviceService
             devices.Add(new AudioDeviceInfo
             {
                 Id = $"mme-output-{i}",
-
                 Name = capabilities.ProductName,
-
                 Host = AudioHostType.MME,
-
                 DeviceType = AudioDeviceType.Output,
-
                 DeviceNumber = i
             });
         }
