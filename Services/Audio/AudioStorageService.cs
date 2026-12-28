@@ -122,16 +122,6 @@ public sealed class AudioStorageService
 
     public TimeSpan GetRemainingRecordingTime(RecordingSession session)
     {
-        const long reservedSpace = 1024L * 1024 * 1024;
-
-        long availableBytes = GetAvailableStorage(session);
-
-        long usableBytes = Math.Max(0, availableBytes - reservedSpace);
-
-        var format = GetFormat(session);
-
-        double remainingSeconds = (double)usableBytes / format.BytesPerSecond;
-
-        return TimeSpan.FromSeconds(remainingSeconds);
+        return RecordingCapacity.Remaining(GetAvailableStorage(session), GetFormat(session));
     }
 }

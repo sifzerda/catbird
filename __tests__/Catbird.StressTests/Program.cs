@@ -68,6 +68,12 @@ internal static partial class Program
             RunOverviewTests();
             RunWavTests();
             RunMp3Tests();
+            RunFlacTests();
+            RunCompressedExportTests();
+            RunExportPreferenceTests();
+            RunAudioImportTests();
+            RunBatchImportTests();
+            RunRecordingCapacityTests();
 
             // Editing-aware audio analysis
 

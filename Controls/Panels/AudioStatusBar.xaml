@@ -37,7 +37,7 @@
 
             <!-- Application status -->
 
-            <StackPanel Orientation="Horizontal">
+            <DockPanel LastChildFill="True">
 
                 <Ellipse Width="7"
                          Height="7"
@@ -75,15 +75,20 @@
 
                 </Ellipse>
 
-                <TextBlock Text="{Binding StatusMessage}"
+                <TextBlock Text="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}"
                            Style="{StaticResource StatusText}"/>
 
-            </StackPanel>
+            </DockPanel>
 
             <!-- Audio information -->
 
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal">
+
+                <TextBlock x:Name="CapacityLabel" Text="Checking storage..."
+                           AutomationProperties.Name="Recording capacity"
+                           Style="{StaticResource StatusText}"/>
+                <Border Style="{StaticResource StatusDivider}"/>
 
                 <TextBlock Text="{Binding ActiveSession.AudioFileSizeText}"
            ToolTip="Internal audio storage"

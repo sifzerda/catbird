@@ -17,9 +17,37 @@ public partial class MainWindow : Window
 
         DataContext = viewModel;
 
+        AllowDrop = true;
+        PreviewDragOver += PreviewAudioDrag;
+        PreviewDragEnter += PreviewAudioDrag;
+        PreviewDrop += DropAudio;
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
         Closed += MainWindow_Closed;
+    }
+
+    private bool CanImportDrop(DragEventArgs e, out string[] files)
+    {
+        files = e.Data.GetData(DataFormats.FileDrop) as string[] ?? [];
+        return (e.AllowedEffects & DragDropEffects.Copy) != 0 &&
+            viewModel.AcceptsAudioDrop && files.Any(Services.Audio.AudioImportBatch.Supports);
+    }
+
+    private void PreviewAudioDrag(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        e.Effects = CanImportDrop(e, out _) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void DropAudio(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        e.Handled = true;
+        e.Effects = DragDropEffects.None;
+        if (!CanImportDrop(e, out var files)) return;
+        e.Effects = DragDropEffects.Copy;
+        viewModel.ImportAudioCommand.Execute(files);
     }
 
     // Application startup and recording recovery

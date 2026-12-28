@@ -45,6 +45,7 @@
 
         <KeyBinding Key="W" Modifiers="Control" Command="{Binding CloseSessionCommand}"/>
 
+        <KeyBinding Key="I" Modifiers="Control" Command="{Binding ImportAudioCommand}"/>
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenProjectCommand}"/>
 
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveProjectCommand}"/>
@@ -165,6 +166,31 @@
 
         <workspace:AudioWorkspace Grid.Row="5"
                                   Margin="12"/>
+
+        <Border Grid.Row="5" VerticalAlignment="Bottom" Margin="22" Padding="16,12"
+                Background="{StaticResource SurfaceBrush}" CornerRadius="6" Panel.ZIndex="10">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ImportBatchActive}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Cancel import" Margin="18,0,0,0"
+                        Command="{Binding ImportAudioCancelCommand}"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding ImportCaption}" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                    <ProgressBar Height="6" Maximum="100" Value="{Binding ImportPercent, Mode=OneWay}"
+                                 IsIndeterminate="{Binding ImportPending}" Foreground="{StaticResource AccentBrush}"
+                                 AutomationProperties.Name="Current file import progress"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
         <!-- Selection information -->
 

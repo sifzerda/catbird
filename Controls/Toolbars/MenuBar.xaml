@@ -66,6 +66,10 @@
 
                     <Separator/>
 
+                    <MenuItem Header="Import Audio..." InputGestureText="Ctrl+I"
+                              Command="{Binding ImportAudioCommand}"/>
+                    <MenuItem Header="Cancel Import" Command="{Binding ImportAudioCancelCommand}"/>
+
                     <MenuItem Header="Open Project..."
           InputGestureText="Ctrl+O"
           Command="{Binding OpenProjectCommand}"/>

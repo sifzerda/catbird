@@ -114,7 +114,7 @@ public static class WavExportService
         writer.Write(layout.Rf64 ? uint.MaxValue : checked((uint)layout.DataBytes));
     }
 
-    private static long WriteSamples(AudioTimelineReader reader, Stream file, WavEncoding encoding,
+    internal static long WriteSamples(AudioTimelineReader reader, Stream file, WavEncoding encoding,
         IProgress<int>? progress, CancellationToken token)
     {
         var samples = new float[32768];
