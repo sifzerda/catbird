@@ -55,9 +55,9 @@ public sealed class AudioHostService
         {
             Type = AudioHostType.Asio,
             Name = "ASIO",
-            Description = "Professional low-latency audio interfaces.",
+            Description = "ASIO interface inputs with WASAPI playback.",
             SupportsLoopback = false,
-            IsAvailable = false
+            IsAvailable = true
         }
     ];
 

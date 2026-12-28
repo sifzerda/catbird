@@ -279,7 +279,9 @@ public partial class MainViewModel
     {
         if (RecordingDevices.Count == 0)
         {
-            DeviceMessage = "No recording devices detected.";
+            DeviceMessage = SelectedAudioHost?.Type == AudioHostType.Asio
+                ? "No ASIO driver detected. Install your interface driver or select Windows WASAPI."
+                : "No recording devices detected.";
             return;
         }
 

@@ -8,7 +8,11 @@ public sealed record RecordingFormat(
 {
     public string SampleRateText => $"{SampleRate:N0} Hz";
 
-    public string ChannelText => Channels switch
+    public int? AsioFirstInput { get; init; }
+
+    public string ChannelText => AsioFirstInput is int index
+        ? (Channels == 1 ? $"In {index + 1}" : $"In {index + 1}+{index + 2}")
+        : Channels switch
     {
         1 => "Mono",
         2 => "Stereo",
