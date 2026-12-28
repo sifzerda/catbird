@@ -313,17 +313,14 @@ public partial class AudioWorkspace : UserControl
         }
         catch (Exception ex)
         {
-            if (!cancellation.IsCancellationRequested &&
-                vm != null &&
-                viewModel == vm)
+            if (!cancellation.IsCancellationRequested && vm != null && viewModel == vm)
             {
                 vm.StatusMessage = $"Unable to load waveform: {ex.Message}";
 
                 if (!preserveEditingView)
                     vm.HasAudio = false;
 
-                System.Diagnostics.Debug.WriteLine(
-                    $"Waveform loading failed: {ex}");
+                System.Diagnostics.Debug.WriteLine($"Waveform loading failed: {ex}");
             }
         }
         finally
@@ -342,8 +339,7 @@ public partial class AudioWorkspace : UserControl
 
     // Update workspace
 
-    private async void ViewModel_PropertyChanged(
-    object? sender, PropertyChangedEventArgs e)
+    private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         // Update the display when recording starts, pauses or stops
 
@@ -389,8 +385,7 @@ public partial class AudioWorkspace : UserControl
 
     // Render waveform
 
-    private void WaveformCanvas_PaintSurface(
-        object? sender, SKPaintSurfaceEventArgs e)
+    private void WaveformCanvas_PaintSurface(object? sender, SKPaintSurfaceEventArgs e)
     {
         if (renderer == null || viewModel == null)
             return;
@@ -407,9 +402,7 @@ public partial class AudioWorkspace : UserControl
 
         try
         {
-            canvas.Scale(
-                e.Info.Width / width,
-                e.Info.Height / height);
+            canvas.Scale(e.Info.Width / width, e.Info.Height / height);
 
             renderer.VerticalZoom = viewModel.VerticalZoom;
 
@@ -418,12 +411,7 @@ public partial class AudioWorkspace : UserControl
             if (viewModel.IsRecording &&
                 viewModel.LiveWaveform is { } liveWaveform)
             {
-                renderer.RenderLive(
-                    canvas,
-                    width,
-                    height,
-                    liveWaveform,
-                    viewModel.IsPaused);
+                renderer.RenderLive(canvas, width, height, liveWaveform, viewModel.IsPaused);
 
                 return;
             }
@@ -452,12 +440,9 @@ public partial class AudioWorkspace : UserControl
 
     // Position the cursor, seek playback or begin a selection
 
-    private void WaveformCanvas_MouseLeftButtonDown(
-        object sender, MouseButtonEventArgs e)
+    private void WaveformCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (audio == null ||
-            viewModel == null ||
-            viewModel.IsRecording)
+        if (audio == null || viewModel == null || viewModel.IsRecording)
         {
             return;
         }
@@ -481,9 +466,7 @@ public partial class AudioWorkspace : UserControl
         if (viewModel.IsPlaying)
         {
             viewModel.SeekToPosition(time);
-
             WaveformCanvas.InvalidateVisual();
-
             e.Handled = true;
 
             return;
@@ -492,22 +475,16 @@ public partial class AudioWorkspace : UserControl
         // Begin a normal selection while stopped
 
         selectionAnchor = seconds;
-
         viewModel.CurrentPosition = time;
-
         viewModel.SelectionStart = time;
-
         viewModel.SelectionEnd = time;
-
         isSelecting = WaveformCanvas.CaptureMouse();
-
         e.Handled = true;
     }
 
     // Drag selection
 
-    private void WaveformCanvas_MouseMove(
-        object sender, MouseEventArgs e)
+    private void WaveformCanvas_MouseMove(object sender, MouseEventArgs e)
     {
         if (!isSelecting || viewModel == null)
             return;
@@ -521,8 +498,7 @@ public partial class AudioWorkspace : UserControl
 
     // Complete selection
 
-    private void WaveformCanvas_MouseLeftButtonUp(
-        object sender, MouseButtonEventArgs e)
+    private void WaveformCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (!isSelecting || viewModel == null)
             return;
