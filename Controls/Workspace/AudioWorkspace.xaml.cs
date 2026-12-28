@@ -87,6 +87,7 @@ public partial class AudioWorkspace : UserControl
         {
             viewModel.PropertyChanged -= ViewModel_PropertyChanged;
             viewModel.AudioChanged -= ViewModel_AudioChanged;
+            viewModel.EditingTimelineChanged -= ViewModel_EditingTimelineChanged;
         }
 
         viewModel = nextViewModel;
@@ -95,6 +96,7 @@ public partial class AudioWorkspace : UserControl
         {
             viewModel.PropertyChanged += ViewModel_PropertyChanged;
             viewModel.AudioChanged += ViewModel_AudioChanged;
+            viewModel.EditingTimelineChanged += ViewModel_EditingTimelineChanged;
         }
     }
 
@@ -103,13 +105,29 @@ public partial class AudioWorkspace : UserControl
         await LoadActiveSessionAsync();
     }
 
+    // Refresh the waveform after an edit, undo or redo
+
+    private async void ViewModel_EditingTimelineChanged(
+        object? sender, EventArgs e)
+    {
+        if (viewModel == null || viewModel.IsRecording)
+            return;
+
+        await LoadActiveSessionAsync(preserveEditingView: true);
+    }
+
     // Load audio from disk
 
-    private async Task LoadActiveSessionAsync()
+    // Load original or edited audio into the workspace
+
+    private async Task LoadActiveSessionAsync(
+        bool preserveEditingView = false)
     {
         loadCancellation?.Cancel();
         viewportCancellation?.Cancel();
+
         viewport = null;
+
         using var cancellation = new CancellationTokenSource();
 
         loadCancellation = cancellation;
@@ -121,7 +139,9 @@ public partial class AudioWorkspace : UserControl
 
         audio = null;
 
-        viewModel?.SetWaveformPeak(0);
+        if (!preserveEditingView)
+            viewModel?.SetWaveformPeak(0);
+
         renderer?.InvalidateCache();
         WaveformCanvas.InvalidateVisual();
 
@@ -134,19 +154,21 @@ public partial class AudioWorkspace : UserControl
 
             var session = vm.ActiveSession;
 
-            vm.HasAudio = false;
-
-            // Live recordings use the in-memory waveform preview
+            // Live recording uses the existing preview buffer
 
             if (vm.IsRecording || session.IsRecording)
             {
                 WaveformCanvas.InvalidateVisual();
-
                 return;
             }
 
+            if (!preserveEditingView)
+                vm.HasAudio = false;
+
             if (!File.Exists(session.AudioPath))
             {
+                vm.HasAudio = false;
+
                 vm.StatusMessage = session.HasAudio
                     ? "Recording file missing"
                     : "Ready";
@@ -154,45 +176,126 @@ public partial class AudioWorkspace : UserControl
                 return;
             }
 
-            storageService.RefreshSession(session);
+            // Keep physical recording metadata separate from edited audio
 
-            if (!session.HasAudio)
+            if (!preserveEditingView)
+                storageService.RefreshSession(session);
+
+            var editState = vm.ActiveEditState;
+
+            var timeline = editState?.SessionId == session.Id
+                ? editState.Timeline
+                : null;
+
+            bool useEditedTimeline =
+                timeline != null && editState?.IsOriginal == false;
+
+            long totalFrames = useEditedTimeline
+                ? timeline!.TotalFrames
+                : session.FrameCount;
+
+            // The original recording may still exist after deleting all audio
+
+            if (totalFrames <= 0)
             {
+                vm.HasAudio = false;
                 vm.Duration = TimeSpan.Zero;
+                vm.CurrentPosition = TimeSpan.Zero;
+                vm.SelectionStart = TimeSpan.Zero;
+                vm.SelectionEnd = TimeSpan.Zero;
+                vm.ScrollPosition = 0;
+
                 vm.StatusMessage = "Empty recording";
+
+                renderer?.InvalidateCache();
+                WaveformCanvas.InvalidateVisual();
+
                 return;
             }
 
-            vm.StatusMessage = "Loading waveform...";
+            WaveformData result;
 
-            var format = storageService.GetFormat(session);
+            if (useEditedTimeline)
+            {
+                vm.StatusMessage = "Updating edited waveform...";
 
-            var result = await waveformService.LoadAsync(
-                session.AudioPath,
-                format,
-                cancellation.Token);
+                result = await waveformService.LoadTimelineAsync(
+                    session,
+                    timeline!,
+                    cancellation.Token);
+            }
+            else
+            {
+                vm.StatusMessage = "Loading waveform...";
+
+                var format = storageService.GetFormat(session);
+
+                result = await waveformService.LoadAsync(
+                    session.AudioPath,
+                    format,
+                    cancellation.Token);
+            }
+
+            // Ignore outdated results after navigation or additional edits
 
             if (cancellation.IsCancellationRequested ||
+                viewModel != vm ||
                 vm.ActiveSession != session ||
-                viewModel != vm)
+                vm.ActiveEditState != editState ||
+                !ReferenceEquals(editState?.Timeline, timeline) ||
+                vm.IsRecording ||
+                session.IsRecording)
             {
                 return;
             }
 
             audio = result;
-            vm.SetWaveformPeak(result.MaximumAmplitude);
-            RequestViewport();
 
             vm.Duration = result.Duration;
             vm.SampleRate = result.SampleRate;
             vm.Channels = session.Channels;
             vm.HasAudio = result.TotalFrames > 0;
 
-            // Keep restored positions inside the recording
+            // Preserve vertical zoom when editing
 
-            vm.CurrentPosition = ClampTime(session.CurrentPosition, result.Duration);
-            vm.SelectionStart = ClampTime(session.SelectionStart, result.Duration);
-            vm.SelectionEnd = ClampTime(session.SelectionEnd, result.Duration);
+            if (!preserveEditingView)
+                vm.SetWaveformPeak(result.MaximumAmplitude);
+
+            // Preserve the current editor selection after edits
+
+            if (preserveEditingView)
+            {
+                vm.CurrentPosition = ClampTime(
+                    vm.CurrentPosition, result.Duration);
+
+                vm.SelectionStart = ClampTime(
+                    vm.SelectionStart, result.Duration);
+
+                vm.SelectionEnd = ClampTime(
+                    vm.SelectionEnd, result.Duration);
+            }
+            else
+            {
+                // Restore the selected recording's saved positions
+
+                vm.CurrentPosition = ClampTime(
+                    session.CurrentPosition, result.Duration);
+
+                vm.SelectionStart = ClampTime(
+                    session.SelectionStart, result.Duration);
+
+                vm.SelectionEnd = ClampTime(
+                    session.SelectionEnd, result.Duration);
+            }
+
+            // Prevent scrolling beyond the edited duration
+
+            double maximumScroll = Math.Max(
+                0,
+                result.Duration.TotalSeconds - vm.VisibleDuration);
+
+            vm.ScrollPosition = Math.Clamp(
+                vm.ScrollPosition, 0, maximumScroll);
 
             vm.StatusMessage = storageService.GetIncompleteBytes(session) > 0
                 ? "Incomplete final frame detected"
@@ -200,18 +303,27 @@ public partial class AudioWorkspace : UserControl
 
             renderer?.InvalidateCache();
 
+            RequestViewport();
+
             WaveformCanvas.InvalidateVisual();
         }
         catch (OperationCanceledException)
         {
-            // Another recording was selected.
+            // A newer waveform request replaced this one.
         }
         catch (Exception ex)
         {
-            if (!cancellation.IsCancellationRequested && vm != null)
+            if (!cancellation.IsCancellationRequested &&
+                vm != null &&
+                viewModel == vm)
             {
-                vm.StatusMessage = $"Unable to load audio: {ex.Message}";
-                vm.HasAudio = false;
+                vm.StatusMessage = $"Unable to load waveform: {ex.Message}";
+
+                if (!preserveEditingView)
+                    vm.HasAudio = false;
+
+                System.Diagnostics.Debug.WriteLine(
+                    $"Waveform loading failed: {ex}");
             }
         }
         finally
