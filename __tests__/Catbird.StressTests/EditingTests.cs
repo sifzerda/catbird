@@ -21,15 +21,10 @@ internal static partial class Program
         Run("Session editing time conversion", TestSessionEditingTime);
         Run("Session editing saved revision", TestSessionSavedRevision);
         Run("Session editing history retention", TestSessionHistoryRetention);
-
         Run("Undo operation descriptions", TestUndoDescriptions);
-
         Run("Redo operation descriptions", TestRedoDescriptions);
-
         Run("Undo restores selection", TestUndoSelection);
-
         Run("Undo after complete deletion", TestUndoCompleteDeletion);
-
         Run("Editing history notifications", TestHistoryNotifications);
     }
 

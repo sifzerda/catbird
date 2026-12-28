@@ -69,6 +69,17 @@ internal static partial class Program
             Run("Edited audio clipping", TestEditedAudioClipping);
             Run("Silent audio analysis", TestSilentAudioAnalysis);
 
+            // Editing-aware waveform generation
+
+            Run("Timeline waveform", TestTimelineWaveform);
+            Run("Amplified waveform", TestAmplifiedWaveform);
+            Run("Attenuated waveform", TestAttenuatedWaveform);
+            Run("Trimmed waveform", TestTrimmedWaveform);
+            Run("Partial gain waveform", TestPartialGainWaveform);
+            Run("Reordered waveform", TestReorderedWaveform);
+            Run("Empty timeline waveform", TestEmptyTimelineWaveform);
+            Run("Timeline waveform cancellation", TestTimelineWaveformCancellation);
+
             if (extended)
             {
                 Run("Two-hour physical recording", TestTwoHourRecording);
