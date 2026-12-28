@@ -8,7 +8,7 @@ using Catbird.Services.Audio.Playback;
 
 namespace Catbird.StressTests;
 
-internal static class Program
+internal static partial class Program
 {
     private static int passed;
     private static int failed;
@@ -58,6 +58,8 @@ internal static class Program
             Run("Continuous loop playback", TestLoopPlayback);
 
             Run("Loop playback disabled", TestLoopDisabled);
+
+            RunEditingTests();
 
             if (extended)
             {
@@ -631,8 +633,7 @@ internal static class Program
 
         var format = new AudioFormat(48000, 1);
 
-        using var writer = new AudioFileWriter(
-            session.AudioPath, format);
+        using var writer = new AudioFileWriter(session.AudioPath, format);
 
         float[] samples = [0.1f, 0.2f, 0.3f, 0.4f];
 
@@ -655,17 +656,10 @@ internal static class Program
 
         int bytes = provider.Read(buffer);
 
-        Check(bytes == 8,
-            "Selection should contain two floating-point samples.");
-
-        Check(BitConverter.ToSingle(buffer, 0) == 0.2f,
-            "Incorrect selection start.");
-
-        Check(BitConverter.ToSingle(buffer, 4) == 0.3f,
-            "Incorrect selection end.");
-
-        Check(provider.Read(buffer) == 0,
-            "Playback continued beyond the selected range.");
+        Check(bytes == 8, "Selection should contain two floating-point samples.");
+        Check(BitConverter.ToSingle(buffer, 0) == 0.2f, "Incorrect selection start.");
+        Check(BitConverter.ToSingle(buffer, 4) == 0.3f, "Incorrect selection end.");
+        Check(provider.Read(buffer) == 0, "Playback continued beyond the selected range.");
     }
 
     // Verify seamless buffer wrapping
@@ -684,8 +678,7 @@ internal static class Program
 
         int bytes = provider.Read(buffer);
 
-        Check(bytes == 32,
-            "Looping did not fill the playback buffer.");
+        Check(bytes == 32, "Looping did not fill the playback buffer.");
 
         for (int i = 0; i < 8; i++)
         {
@@ -695,15 +688,11 @@ internal static class Program
 
             float actual = BitConverter.ToSingle(buffer, i * 4);
 
-            Check(actual == expected,
-                $"Incorrect loop sample at index {i}.");
+            Check(actual == expected, $"Incorrect loop sample at index {i}.");
         }
 
-        Check(provider.CompletedLoops == 3,
-            "Incorrect completed loop count.");
-
-        Check(provider.SuppliedFrames == 8,
-            "Incorrect supplied frame count.");
+        Check(provider.CompletedLoops == 3, "Incorrect completed loop count.");
+        Check(provider.SuppliedFrames == 8, "Incorrect supplied frame count.");
     }
 
     // Verify disabling loop playback
