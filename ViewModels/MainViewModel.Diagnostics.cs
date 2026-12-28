@@ -142,4 +142,56 @@ $"{health}\n\n" +
             MessageBox.Show(ex.Message, "Catbird - Diagnostics Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    // Display editing engine diagnostics
+
+    [RelayCommand]
+    private void ShowEditingDiagnostics()
+    {
+        var state = ActiveEditState;
+
+        if (state == null)
+        {
+            MessageBox.Show("Open a completed recording first.", "Catbird - Editing Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+
+            return;
+        }
+
+        var selection = GetEditingSelection();
+
+        string report =
+            $"ACTIVE RECORDING\n\n" +
+            $"Name: {ActiveSession?.Name}\n" +
+            $"Session ID: {state.SessionId}\n" +
+            $"Sample rate: {state.SampleRate:N0} Hz\n" +
+            $"Channels: {state.Channels}\n\n" +
+
+            $"EDITING TIMELINE\n\n" +
+            $"Original frames: {state.OriginalFrameCount:N0}\n" +
+            $"Edited frames: {state.FrameCount:N0}\n" +
+            $"Duration: {state.Duration:hh\\:mm\\:ss\\.fff}\n" +
+            $"Segments: {state.Timeline.SegmentCount:N0}\n" +
+            $"Original timeline: {state.IsOriginal}\n\n" +
+
+            $"SELECTION\n\n" +
+            $"Starting frame: {selection.StartFrame:N0}\n" +
+            $"Ending frame: {selection.EndFrame:N0}\n" +
+            $"Selected frames: {selection.FrameCount:N0}\n" +
+            $"Cursor frame: {GetEditingCursorFrame():N0}\n\n" +
+
+            $"EDIT HISTORY\n\n" +
+            $"Undo operations: {state.UndoCount:N0}\n" +
+            $"Redo operations: {state.RedoCount:N0}\n" +
+            $"Unsaved edits: {state.HasUnsavedEdits}\n\n" +
+
+            $"ALL EDITING SESSIONS\n\n" +
+            $"Editing sessions: {editManager.Count:N0}\n" +
+            $"Total segments: {editManager.TotalSegments:N0}\n" +
+            $"Modified sessions: {editManager.ModifiedSessions:N0}\n" +
+            $"Total undo operations: {editManager.TotalUndoOperations:N0}\n" +
+            $"Total redo operations: {editManager.TotalRedoOperations:N0}";
+
+        MessageBox.Show(report, "Catbird - Editing Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
 }

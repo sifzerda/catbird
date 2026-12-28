@@ -27,6 +27,8 @@
 
         <KeyBinding Key="R" Command="{Binding RecordCommand}"/>
 
+        <KeyBinding Key="E" Modifiers="Control+Shift" Command="{Binding ShowEditingDiagnosticsCommand}"/>
+
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewSessionCommand}"/>
 
         <KeyBinding Key="M" Modifiers="Control" Command="{Binding OpenRecordingManagerCommand}"/>

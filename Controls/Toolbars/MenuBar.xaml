@@ -263,6 +263,10 @@
           Command="{Binding ShowRecordingDiagnosticsCommand}"
           InputGestureText="Ctrl+Shift+D"/>
 
+                    <MenuItem Header="Editing Diagnostics..."
+          Command="{Binding ShowEditingDiagnosticsCommand}"
+          InputGestureText="Ctrl+Shift+E"/>
+
                 </MenuItem>
 
                 <!-- Help -->

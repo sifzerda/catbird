@@ -1,0 +1,88 @@
+﻿using System.ComponentModel;
+
+namespace Catbird.ViewModels;
+
+public partial class MainViewModel
+{
+    private bool editingInitialised;
+
+    // Connect editing to the application lifecycle
+
+    private void InitialiseEditing()
+    {
+        if (editingInitialised)
+            return;
+
+        editingInitialised = true;
+
+        PropertyChanged += Editing_PropertyChanged;
+
+        AudioChanged += Editing_AudioChanged;
+
+        InitialiseSessionEditing();
+    }
+
+    // React to recording and session changes
+
+    private void Editing_PropertyChanged(
+        object? sender,
+        PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(ActiveSession):
+
+                InitialiseSessionEditing();
+
+                break;
+
+            case nameof(HasAudio):
+
+                if (HasAudio && !IsRecording)
+                    InitialiseSessionEditing();
+
+                break;
+
+            case nameof(IsRecording):
+
+                if (IsRecording)
+                    DetachSessionEditing();
+                else
+                    InitialiseSessionEditing();
+
+                break;
+
+            case nameof(IsPlaying):
+            case nameof(IsGeneratingTestAudio):
+            case nameof(IsProjectBusy):
+
+                OnPropertyChanged(nameof(CanEditAudio));
+
+                break;
+        }
+    }
+
+    // Initialise editing after waveform or recording updates
+
+    private void Editing_AudioChanged(object? sender, EventArgs e)
+    {
+        if (!IsRecording)
+            InitialiseSessionEditing();
+    }
+
+    // Release editing event subscriptions
+
+    public void DisposeEditing()
+    {
+        if (!editingInitialised)
+            return;
+
+        PropertyChanged -= Editing_PropertyChanged;
+
+        AudioChanged -= Editing_AudioChanged;
+
+        DetachSessionEditing();
+
+        editingInitialised = false;
+    }
+}

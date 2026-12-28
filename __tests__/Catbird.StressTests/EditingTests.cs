@@ -17,6 +17,10 @@ internal static partial class Program
         Run("Redo branch invalidation", TestRedoInvalidation);
         Run("Editing history memory limit", TestHistoryLimit);
         Run("Two-hour editing timeline", TestLargeTimeline);
+        Run("Independent session editing", TestIndependentSessionEditing);
+        Run("Session editing time conversion", TestSessionEditingTime);
+        Run("Session editing saved revision", TestSessionSavedRevision);
+        Run("Session editing history retention", TestSessionHistoryRetention);
     }
 
     private static AudioTimeline CreateTestTimeline()

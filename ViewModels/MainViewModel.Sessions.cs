@@ -35,13 +35,13 @@ public partial class MainViewModel
         InitialiseAudioDevices();
         InitialiseDeviceMonitoring();
         InitialisePlayback();
+        InitialiseEditing();
 
     }
 
     // Active session changed
 
-    private void SessionManager_PropertyChanged(
-        object? sender, PropertyChangedEventArgs e)
+    private void SessionManager_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(SessionManager.ActiveSession))
             return;

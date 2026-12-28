@@ -157,6 +157,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        viewModel.DisposeEditing();
         viewModel.DisposePlayback();
         viewModel.DisposeDeviceMonitoring();
 

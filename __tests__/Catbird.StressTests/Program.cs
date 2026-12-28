@@ -1,10 +1,11 @@
-﻿using System.Diagnostics;
-using System.IO;
-using Catbird.Models;
+﻿using Catbird.Models;
+using Catbird.Models.Editing;
 using Catbird.Services;
 using Catbird.Services.Audio;
-using Catbird.Services.Audio.Recording;
 using Catbird.Services.Audio.Playback;
+using Catbird.Services.Audio.Recording;
+using System.Diagnostics;
+using System.IO;
 
 namespace Catbird.StressTests;
 
@@ -730,5 +731,75 @@ internal static partial class Program
         {
             Console.WriteLine($"Could not remove test directory: {ex.Message}");
         }
+    }
+
+    // Editing one recording must not affect another
+
+    private static void TestIndependentSessionEditing()
+    {
+        var first = new SessionEditState(Guid.NewGuid(), 480000, 48000, 2);
+        var second = new SessionEditState(Guid.NewGuid(), 480000, 48000, 2);
+        var trimmed = first.Timeline.Slice(new AudioEditRange(0, 240000));
+
+        first.ApplyEdit("Trim", trimmed, new AudioEditRange(0, 0), 0);
+
+        Check(first.FrameCount == 240000, "First recording was not edited.");
+        Check(second.FrameCount == 480000, "Second recording was unexpectedly modified.");
+        Check(first.CanUndo, "First recording should contain undo history.");
+        Check(!second.CanUndo, "Undo history leaked into another recording.");
+    }
+
+    // Check editing position conversions
+
+    private static void TestSessionEditingTime()
+    {
+        var state = new SessionEditState(Guid.NewGuid(), 480000, 48000, 2);
+        long frame = state.TimeToFrame(TimeSpan.FromSeconds(5));
+
+        Check(frame == 240000, "Time-to-frame conversion failed.");
+        Check(state.FrameToTime(frame) == TimeSpan.FromSeconds(5), "Frame-to-time conversion failed.");
+        Check(state.TimeToFrame(TimeSpan.FromHours(2)) == 480000, "Frame position exceeded recording duration.");
+    }
+
+    // Verify saved revision tracking
+
+    private static void TestSessionSavedRevision()
+    {
+        var state = new SessionEditState(Guid.NewGuid(), 480000, 48000, 2);
+        var trimmed = state.Timeline.Slice( new AudioEditRange(0, 96000));
+
+        state.ApplyEdit("Trim", trimmed, new AudioEditRange(0, 0), 0);
+
+        Check(state.HasUnsavedEdits, "Editing did not create an unsaved revision.");
+        state.MarkSaved();
+
+        Check(!state.HasUnsavedEdits, "Saved revision was not recognised.");
+        state.Undo();
+
+        Check(state.HasUnsavedEdits, "Undo away from the saved revision should mark changes.");
+        state.Redo();
+
+        Check(!state.HasUnsavedEdits, "Redo should restore the saved revision.");
+    }
+
+    // Verify original timeline and history retention
+
+    private static void TestSessionHistoryRetention()
+    {
+        var state = new SessionEditState(Guid.NewGuid(), 345600000L, 48000, 2);
+        var range = new AudioEditRange(48000, 96000);
+        var trimmed = state.Timeline.Slice(range);
+
+        state.ApplyEdit("Trim", trimmed, new AudioEditRange(0, 0), 0);
+
+        Check(state.OriginalFrameCount == 345600000L, "Original recording length changed.");
+        Check(state.FrameCount == 48000, "Edited recording length is incorrect.");
+        state.Undo();
+
+        Check(state.FrameCount == 345600000L, "Undo did not restore the two-hour recording.");
+        state.ClearHistory();
+
+        Check(!state.CanUndo && !state.CanRedo, "History was not cleared.");
+        Check(state.FrameCount == 345600000L, "Clearing history unexpectedly modified audio.");
     }
 }
