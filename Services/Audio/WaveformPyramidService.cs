@@ -318,7 +318,8 @@ public sealed class WaveformPyramidService
         long startFrame = 0,
         long? endFrame = null,
         int targetPeaks = 16384,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? exactStride = null)
     {
         if (!File.Exists(cachePath) || !File.Exists(audioPath))
             return null;
@@ -391,6 +392,13 @@ public sealed class WaveformPyramidService
                     selectedLevel = level;
                 else
                     break;
+            }
+
+            if (exactStride is int stride)
+            {
+                int index = levels.FindIndex(level => level.FramesPerPeak == stride);
+                if (index < 0) return null;
+                selectedLevel = levels[index];
             }
 
             long firstPeak = startFrame / selectedLevel.FramesPerPeak;

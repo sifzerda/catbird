@@ -65,6 +65,7 @@ internal static partial class Program
             RunClipboardTests();
             RunTransferTests();
             RunTrimTests();
+            RunOverviewTests();
 
             // Editing-aware audio analysis
 

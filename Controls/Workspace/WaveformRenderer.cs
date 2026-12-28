@@ -137,8 +137,11 @@ public sealed partial class WaveformRenderer : IDisposable
         // Determine visible overview peak pairs
 
         int pairCount = audio.PeakCount / 2;
-        int firstPair = Math.Clamp((int)Math.Floor(visibleStart / duration * pairCount), 0, pairCount - 1);
-        int lastPair = Math.Clamp((int)Math.Ceiling(visibleEnd / duration * pairCount), firstPair + 1, pairCount);
+        double pairsPerSecond = audio.FramesPerPeak > 0
+            ? (double)audio.SampleRate / audio.FramesPerPeak
+            : pairCount / duration;
+        int firstPair = Math.Clamp((int)Math.Floor(visibleStart * pairsPerSecond), 0, pairCount - 1);
+        int lastPair = Math.Clamp((int)Math.Ceiling(visibleEnd * pairsPerSecond), firstPair + 1, pairCount);
         int startIndex = firstPair * 2;
         int endIndex = lastPair * 2;
 

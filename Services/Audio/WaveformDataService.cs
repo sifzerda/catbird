@@ -8,6 +8,11 @@ namespace Catbird.Services.Audio;
 
 public sealed class WaveformDataService
 {
+    private readonly EditedWaveformCache edited = new();
+    public long EditedOverviewCacheHits => edited.Hits;
+    public long ReusedPeakFrames => edited.Reused;
+    public long ScannedTimelineFrames => edited.Scanned;
+
     private const int MaxBuckets = 32768;
     private const int ChunkFrames = 16384;
     private readonly WaveformPyramidService pyramidService = new();
@@ -120,104 +125,8 @@ public sealed class WaveformDataService
                 throw new FileNotFoundException(
                     "Recording audio not found.", audioPath);
 
-            using var reader = new AudioTimelineReader(
-                timeline,
-                id => ClipFiles.Resolve(audioPath, sourceId, id));
-
-            return GenerateTimelineWaveform(reader, cancellationToken);
-
+            return edited.Load(timeline, sourceId, audioPath, pyramidService, cancellationToken);
         }, cancellationToken);
-    }
-
-    // Generate minimum and maximum waveform peaks
-
-    private static WaveformData GenerateTimelineWaveform(
-        AudioTimelineReader reader,
-        CancellationToken cancellationToken)
-    {
-        long totalFrames = reader.TotalFrames;
-
-        int channels = reader.Channels;
-        int bucketCount = (int)Math.Min(totalFrames, MaxBuckets);
-
-        float[] left = new float[bucketCount * 2];
-        float[] right = new float[bucketCount * 2];
-
-        float[] buffer = new float[ChunkFrames * channels];
-
-        for (int i = 0; i < bucketCount; i++)
-        {
-            int index = i * 2;
-
-            left[index] = float.MaxValue;
-            left[index + 1] = float.MinValue;
-
-            right[index] = float.MaxValue;
-            right[index + 1] = float.MinValue;
-        }
-
-        long position = 0;
-
-        while (position < totalFrames)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            int samplesRead = reader.Read(buffer.AsSpan());
-
-            if (samplesRead == 0)
-                throw new EndOfStreamException(
-                    "Audio timeline ended unexpectedly.");
-
-            if (samplesRead % channels != 0)
-                throw new InvalidDataException(
-                    "Incomplete audio frame encountered.");
-
-            int framesRead = samplesRead / channels;
-
-            for (int i = 0; i < framesRead; i++)
-            {
-                long frame = position + i;
-
-                int bucket = (int)(frame * bucketCount / totalFrames);
-
-                int peakIndex = bucket * 2;
-                int sampleIndex = i * channels;
-
-                float leftSample = buffer[sampleIndex];
-
-                float rightSample = channels == 2
-                    ? buffer[sampleIndex + 1]
-                    : leftSample;
-
-                if (!float.IsFinite(leftSample) ||
-                    !float.IsFinite(rightSample))
-                {
-                    throw new InvalidDataException("Invalid waveform sample detected.");
-                }
-
-                if (leftSample < left[peakIndex])
-                    left[peakIndex] = leftSample;
-
-                if (leftSample > left[peakIndex + 1])
-                    left[peakIndex + 1] = leftSample;
-
-                if (rightSample < right[peakIndex])
-                    right[peakIndex] = rightSample;
-
-                if (rightSample > right[peakIndex + 1])
-                    right[peakIndex + 1] = rightSample;
-            }
-
-            position += framesRead;
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-
-        return new WaveformData(
-            left,
-            right,
-            reader.SampleRate,
-            totalFrames);
     }
 
     private static WaveformData Load(string audioPath, AudioFormat format, CancellationToken cancellationToken)
