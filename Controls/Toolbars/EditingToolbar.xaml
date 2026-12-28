@@ -94,7 +94,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Cut (Ctrl+X)"
-                        IsEnabled="False">
+                        Command="{Binding CutAudioCommand}">
 
                     <md:PackIcon Kind="ContentCut"/>
 
@@ -102,7 +102,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Copy (Ctrl+C)"
-                        IsEnabled="False">
+                        Command="{Binding CopyAudioCommand}">
 
                     <md:PackIcon Kind="ContentCopy"/>
 
@@ -110,7 +110,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Paste (Ctrl+V)"
-                        IsEnabled="False">
+                        Command="{Binding PasteAudioCommand}">
 
                     <md:PackIcon Kind="ContentPaste"/>
 
@@ -118,7 +118,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Delete (Del)"
-                        IsEnabled="False">
+                        Command="{Binding DeleteAudioCommand}">
 
                     <md:PackIcon Kind="DeleteOutline"/>
 

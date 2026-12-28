@@ -34,7 +34,13 @@ public partial class MainViewModel
 
                 break;
 
+            case nameof(SelectionStart):
+            case nameof(SelectionEnd):
+                RefreshClipboardCommands();
+                break;
+
             case nameof(HasAudio):
+                RefreshClipboardCommands();
 
                 if (HasAudio && !IsRecording)
                     InitialiseSessionEditing();
@@ -80,7 +86,9 @@ public partial class MainViewModel
         if (ActiveEditState?.SessionId == sessionId)
             DetachSessionEditing();
 
+        audioClipboard.Release(sessionId);
         editManager.Remove(sessionId);
+        RefreshClipboardCommands();
     }
 
     // Release editing event subscriptions

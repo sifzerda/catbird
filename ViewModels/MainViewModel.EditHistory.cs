@@ -96,6 +96,7 @@ public partial class MainViewModel
         var snapshot = state.History.Current;
 
         Duration = state.Duration;
+        HasAudio = state.HasAudio;
 
         CurrentPosition = state.FrameToTime(
             snapshot.CursorFrame);
@@ -125,6 +126,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(UndoToolTip));
         OnPropertyChanged(nameof(RedoToolTip));
 
+        RefreshClipboardCommands();
         AmplifyCommand.NotifyCanExecuteChanged();
         NormaliseCommand.NotifyCanExecuteChanged();
         UndoEditCommand.NotifyCanExecuteChanged();

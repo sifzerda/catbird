@@ -55,6 +55,11 @@
 
         <KeyBinding Key="Escape" Command="{Binding ClearSelectionCommand}"/>
 
+        <KeyBinding Key="C" Modifiers="Control" Command="{Binding CopyAudioCommand}"/>
+        <KeyBinding Key="X" Modifiers="Control" Command="{Binding CutAudioCommand}"/>
+        <KeyBinding Key="V" Modifiers="Control" Command="{Binding PasteAudioCommand}"/>
+        <KeyBinding Key="Delete" Command="{Binding DeleteAudioCommand}"/>
+
         <!-- Editing history -->
 
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoEditCommand}"/>

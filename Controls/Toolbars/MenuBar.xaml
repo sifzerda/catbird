@@ -135,19 +135,19 @@
 
                     <MenuItem Header="Cut"
                               InputGestureText="Ctrl+X"
-                              IsEnabled="False"/>
+                              Command="{Binding CutAudioCommand}"/>
 
                     <MenuItem Header="Copy"
                               InputGestureText="Ctrl+C"
-                              IsEnabled="False"/>
+                              Command="{Binding CopyAudioCommand}"/>
 
                     <MenuItem Header="Paste"
                               InputGestureText="Ctrl+V"
-                              IsEnabled="False"/>
+                              Command="{Binding PasteAudioCommand}"/>
 
                     <MenuItem Header="Delete"
                               InputGestureText="Del"
-                              IsEnabled="False"/>
+                              Command="{Binding DeleteAudioCommand}"/>
 
                     <Separator/>
 
