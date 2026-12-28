@@ -24,15 +24,39 @@ public static class GainEdit
         double peak, double db, bool allowClipping = false)
     {
         if (db == 0) return;
+        ApplyFactor(state, selection, cursor, CheckGain(peak, db, allowClipping),
+            $"Gain {db:+0.##;-0.##;0} dB");
+    }
+
+    public static double NormalisationDb(double peak, double target)
+    {
+        if (!double.IsFinite(target) || target < -60 || target > CeilingDb)
+            throw new ArgumentOutOfRangeException(nameof(target));
+        if (!double.IsFinite(peak) || peak <= 0 || peak > float.MaxValue)
+            throw new InvalidOperationException("Cannot normalise silence or an invalid peak.");
+        double db = target - 20 * Math.Log10(peak);
+        return Math.Abs(db) < 0.00001 ? 0 : db;
+    }
+
+    public static void Normalise(SessionEditState state, AudioEditRange selection, long cursor,
+        double peak, double target)
+    {
+        if (NormalisationDb(peak, target) == 0) return;
+        double factor = Math.Pow(10, target / 20) / peak;
+        ApplyFactor(state, selection, cursor, factor, $"Normalise to {target:0.##} dBFS");
+    }
+
+    private static void ApplyFactor(SessionEditState state, AudioEditRange selection, long cursor,
+        double factor, string description)
+    {
         var source = state.Timeline;
         source.ValidateRange(selection);
         var range = selection.IsEmpty ? AudioEditRange.Full(source.TotalFrames) : selection;
         if (range.IsEmpty) throw new InvalidOperationException("Empty recording.");
-        double factor = CheckGain(peak, db, allowClipping);
         var replacement = new AudioTimeline(source.SampleRate, source.Channels,
             source.Slice(range).Segments.Select(s => s.ApplyGain(factor)));
         var result = source.Replace(range, replacement);
         state.History.CaptureView(selection, cursor);
-        state.ApplyEdit($"Gain {db:+0.##;-0.##;0} dB", result, selection, cursor);
+        state.ApplyEdit(description, result, selection, cursor);
     }
 }

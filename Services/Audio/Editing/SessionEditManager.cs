@@ -7,6 +7,8 @@ public sealed class SessionEditManager
 {
     private readonly Dictionary<Guid, SessionEditState> states = new();
 
+    public Action<string>? Warning { get; set; }
+
     public int Count => states.Count;
 
     // Retrieve or initialise a session's editing state
@@ -45,7 +47,22 @@ public sealed class SessionEditManager
 
         var state = new SessionEditState(session.Id, session.FrameCount, session.SampleRate, session.Channels);
 
+        var warning = EditStore.Load(session, state);
         states.Add(session.Id, state);
+        if (state.HasUnsavedEdits) session.HasUnsavedChanges = true;
+
+        state.History.Changed += (_, _) =>
+        {
+            if (!ReferenceEquals(Get(session.Id), state)) return;
+            if (state.HasUnsavedEdits) session.HasUnsavedChanges = true;
+            try { EditStore.Save(session, state); }
+            catch (Exception ex)
+            {
+                session.HasUnsavedChanges = true;
+                Warning?.Invoke($"Editing history was not saved. Keep this session open. {ex.Message}");
+            }
+        };
+        if (warning != null) Warning?.Invoke(warning);
 
         return state;
     }

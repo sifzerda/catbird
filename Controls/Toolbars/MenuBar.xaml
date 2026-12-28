@@ -213,7 +213,7 @@
                               Command="{Binding AmplifyCommand}"/>
 
                     <MenuItem Header="Normalise..."
-                              IsEnabled="False"/>
+                              Command="{Binding NormaliseCommand}"/>
 
                     <MenuItem Header="Silence"
                               IsEnabled="False"/>

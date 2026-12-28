@@ -175,7 +175,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Normalise Audio"
-                        IsEnabled="False">
+                        Command="{Binding NormaliseCommand}">
 
                     <md:PackIcon Kind="Equalizer"/>
 

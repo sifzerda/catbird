@@ -13,6 +13,8 @@ public partial class MainViewModel
         if (editingInitialised)
             return;
 
+        editManager.Warning = message => System.Windows.MessageBox.Show(message,
+            "Catbird - Editing history", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         editingInitialised = true;
         PropertyChanged += Editing_PropertyChanged;
         AudioChanged += Editing_AudioChanged;
@@ -90,7 +92,6 @@ public partial class MainViewModel
 
         PropertyChanged -= Editing_PropertyChanged;
         AudioChanged -= Editing_AudioChanged;
-        sessionManager.SessionDiscarded -= Editing_SessionDiscarded;
         sessionManager.SessionDiscarded -= Editing_SessionDiscarded;
         DetachSessionEditing();
         editingInitialised = false;

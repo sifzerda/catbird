@@ -79,6 +79,48 @@ public sealed class WaveformViewportService
         }, cancellationToken);
     }
 
+    public Task<WaveformViewport?> LoadTimelineAsync(RecordingSession session,
+        Catbird.Models.Editing.AudioTimeline timeline, long startFrame, long endFrame,
+        int width, CancellationToken cancellationToken = default)
+    {
+        var id = session.Id;
+        var path = session.AudioPath;
+        return Task.Run<WaveformViewport?>(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            long total = timeline.TotalFrames;
+            if (width <= 0 || total == 0) return null;
+            long start = Math.Clamp(startFrame, 0L, total - 1);
+            long end = Math.Clamp(endFrame, start + 1, total);
+            if (end - start > MaximumRawFrames || (double)(end - start) / width >= RawFrameThreshold)
+                return null; // Use the edited overview instead of the original peak cache.
+
+            using var reader = new Editing.AudioTimelineReader(timeline, source =>
+                source == id ? path : throw new InvalidDataException("Unexpected source."));
+            long first = Math.Max(0, start - 1);
+            int count = checked((int)((end < total ? end + 1 : total) - first));
+            reader.Seek(first);
+            var left = new float[count];
+            var right = new float[count];
+            int channels = reader.Channels;
+            var data = new float[16384 * channels];
+            for (int offset = 0; offset < count;)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int n = Math.Min(count - offset, 16384);
+                if (reader.Read(data.AsSpan(0, n * channels)) != n * channels)
+                    throw new EndOfStreamException();
+                for (int i = 0; i < n; i++)
+                {
+                    left[offset + i] = data[i * channels];
+                    right[offset + i] = data[i * channels + channels - 1];
+                }
+                offset += n;
+            }
+            return new WaveformViewport(left, right, first, total, reader.SampleRate, 1);
+        }, cancellationToken);
+    }
+
     // Read individual PCM samples
 
     private static WaveformViewport LoadRawAudio(

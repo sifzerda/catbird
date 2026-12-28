@@ -81,6 +81,7 @@ public partial class MainViewModel
             StatusMessage = $"Unable to initialise editing: {ex.Message}";
 
             Debug.WriteLine(ex);
+            editManager.Warning?.Invoke(StatusMessage);
         }
     }
 

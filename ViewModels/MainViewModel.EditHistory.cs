@@ -126,6 +126,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(RedoToolTip));
 
         AmplifyCommand.NotifyCanExecuteChanged();
+        NormaliseCommand.NotifyCanExecuteChanged();
         UndoEditCommand.NotifyCanExecuteChanged();
         RedoEditCommand.NotifyCanExecuteChanged();
     }

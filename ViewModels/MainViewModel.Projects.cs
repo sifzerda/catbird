@@ -99,7 +99,13 @@ public partial class MainViewModel
 
             StatusMessage = "Saving project...";
 
+            var editing = editManager.GetOrCreate(session);
+            if (!editing.IsOriginal || editing.CanUndo || editing.CanRedo ||
+                editing.HasUnsavedEdits || File.Exists(session.EditsPath))
+                Catbird.Services.Audio.Editing.EditStore.Save(session, editing);
+
             await projectFileService.SaveAsync(session, fullPath);
+            if (editing.HasUnsavedEdits) editing.MarkSaved();
 
             session.ProjectPath = fullPath;
             session.HasUnsavedChanges = false;

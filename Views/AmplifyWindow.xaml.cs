@@ -9,14 +9,35 @@ namespace Catbird.Views;
 public partial class AmplifyWindow : Window
 {
     private bool syncing;
+    private readonly bool normalise;
+    public double TargetDb { get; private set; }
     private readonly CancellationTokenSource cancellation = new();
     public double Peak { get; private set; }
     public double GainDb { get; private set; }
     public bool AllowClipping => ClippingBox.IsChecked == true;
 
-    public AmplifyWindow(TimeSpan duration, bool whole, Func<CancellationToken, Task<AudioLevelAnalysis>> measure)
+    public AmplifyWindow(TimeSpan duration, bool whole, Func<CancellationToken, Task<AudioLevelAnalysis>> measure, bool normalise = false)
     {
         InitializeComponent();
+        this.normalise = normalise;
+        if (normalise)
+        {
+            Title = "Catbird - Normalise";
+            Heading.Text = "Normalise peak";
+            GainLabel.Text = "TARGET PEAK (dBFS)";
+            PeakLabel.Text = "GAIN TO APPLY";
+            GainSlider.Maximum = GainEdit.CeilingDb;
+            GainSlider.Value = -1;
+            GainInput.Text = "-1";
+            System.Windows.Automation.AutomationProperties.SetName(GainInput, "Target peak in dBFS");
+            System.Windows.Automation.AutomationProperties.SetName(GainSlider, "Target peak in dBFS");
+            LowLabel.Text = "-60";
+            MidLabel.Text = "-30";
+            HighLabel.Text = "-0.1";
+            ClippingBox.Visibility = SafeButton.Visibility = Visibility.Collapsed;
+            Presets.Visibility = Visibility.Visible;
+            ApplyButton.Content = "Normalise";
+        }
         ScopeText.Text = (whole ? "Entire recording" : "Selected audio") + "   /   " + duration.ToString("c");
         GainInput.TextChanged += (_, _) => { if (!syncing) RefreshGain(); };
         GainSlider.ValueChanged += (_, _) =>
@@ -66,15 +87,27 @@ public partial class AmplifyWindow : Window
         ApplyButton.IsEnabled = false;
         OutputPeak.Text = "-";
         if (!double.TryParse(GainInput.Text, NumberStyles.Float, CultureInfo.CurrentCulture, out double db)
-            || !double.IsFinite(db) || db < -60 || db > 60)
+            || !double.IsFinite(db) || db < -60 || db > (normalise ? GainEdit.CeilingDb : 60))
         {
-            if (Peak > 0) Message("Enter a gain between -60 and +60 dB.", true);
+            if (Peak > 0) Message(normalise ? "Choose a target from -60 to -0.1 dBFS."
+                : "Enter a gain between -60 and +60 dB.", true);
             return;
         }
         syncing = true;
         GainSlider.Value = db;
         syncing = false;
         if (Peak <= 0) return;
+        if (normalise)
+        {
+            TargetDb = db;
+            GainDb = GainEdit.NormalisationDb(Peak, TargetDb);
+            OutputPeak.Text = $"{GainDb:+0.00;-0.00;0.00} dB";
+            ApplyButton.IsEnabled = GainDb != 0;
+            if (GainDb == 0) Message("The sample peak is already at this target.", false);
+            else if (GainDb > 30) Message("Large boost. Background noise will also become louder.", true);
+            else Message("The loudest sample sets the gain for both channels. Stereo balance is preserved.", false);
+            return;
+        }
         double predicted = 20 * Math.Log10(Peak) + db;
         OutputPeak.Text = $"{predicted:F2} dBFS";
         try { GainEdit.CheckGain(Peak, db, AllowClipping); }
@@ -84,6 +117,12 @@ public partial class AmplifyWindow : Window
         if (predicted >= 0) Message("This gain reaches full scale and may distort playback or export.", true);
         else Message(db == 0 ? "Use positive gain to raise volume or negative gain to lower it."
             : "Both channels receive the same gain. The original recording is preserved.", false);
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string value })
+            SetGain(double.Parse(value, CultureInfo.InvariantCulture));
     }
 
     private void Safe_Click(object sender, RoutedEventArgs e) => SetGain(SafeGain);

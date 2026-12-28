@@ -12,6 +12,9 @@ public sealed class SessionCleanupService
             "audio.pcm",
             "waveform.peaks",
             "edits.json",
+            "edits.json.bak",
+            "edits.json.tmp",
+            "session.json.bak",
             "session.json",
             "session.json.tmp"
         };

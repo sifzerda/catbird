@@ -227,6 +227,12 @@ public sealed class ProjectFileService
                     session.EditsPath,
                     editsEntry.Length,
                     cancellationToken);
+
+                // Validate and rebind the archive history before publishing this session.
+                var restored = new Catbird.Services.Audio.Editing.SessionEditManager().GetOrCreate(session);
+                restored.MarkSaved();
+                Catbird.Services.Audio.Editing.EditStore.Save(session, restored);
+                session.HasUnsavedChanges = false;
             }
 
             return session;

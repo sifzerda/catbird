@@ -9,7 +9,12 @@ namespace Catbird.ViewModels;
 public partial class MainViewModel
 {
     [RelayCommand(CanExecute = nameof(CanEditAudio))]
-    private void Amplify()
+    private void Amplify() => ShowGainDialog(false);
+
+    [RelayCommand(CanExecute = nameof(CanEditAudio))]
+    private void Normalise() => ShowGainDialog(true);
+
+    private void ShowGainDialog(bool normalise)
     {
         var state = ActiveEditState;
         var session = ActiveSession;
@@ -21,19 +26,22 @@ public partial class MainViewModel
             long cursor = GetEditingCursorFrame();
             var region = selection.IsEmpty ? source : source.Slice(selection);
             var dialog = new AmplifyWindow(region.Duration, selection.IsEmpty,
-                token => audioAnalysisService.AnalyseTimelineAsync(session, region, token))
+                token => audioAnalysisService.AnalyseTimelineAsync(session, region, token), normalise)
             {
                 Owner = Application.Current.MainWindow
             };
             if (dialog.ShowDialog() != true || !CanEditAudio || ActiveSession != session ||
                 ActiveEditState != state || !ReferenceEquals(source, state.Timeline)) return;
 
-            GainEdit.Apply(state, selection, cursor, dialog.Peak, dialog.GainDb, dialog.AllowClipping);
+            if (normalise)
+                GainEdit.Normalise(state, selection, cursor, dialog.Peak, dialog.TargetDb);
+            else
+                GainEdit.Apply(state, selection, cursor, dialog.Peak, dialog.GainDb, dialog.AllowClipping);
             RestoreEditSnapshot(state);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Catbird - Amplify", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, normalise ? "Catbird - Normalise" : "Catbird - Amplify", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

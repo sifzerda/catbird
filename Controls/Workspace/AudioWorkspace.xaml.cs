@@ -694,7 +694,12 @@ public partial class AudioWorkspace : UserControl
 
             var format = storageService.GetFormat(session);
 
-            var result = await viewportService.LoadAsync(
+            var state = vm.ActiveEditState;
+            var timeline = state?.Timeline;
+            var result = state != null && state.SessionId == session.Id && !state.IsOriginal
+                ? await viewportService.LoadTimelineAsync(session, state.Timeline,
+                    startFrame, endFrame, (int)width, cancellation.Token)
+                : await viewportService.LoadAsync(
                 session.AudioPath,
                 format,
                 currentAudio.TotalFrames,
@@ -705,6 +710,8 @@ public partial class AudioWorkspace : UserControl
 
             if (cancellation.IsCancellationRequested ||
                 vm.ActiveSession != session ||
+                viewModel != vm || vm.ActiveEditState != state ||
+                !ReferenceEquals(state?.Timeline, timeline) ||
                 audio != currentAudio ||
                 !IsLoaded)
             {
