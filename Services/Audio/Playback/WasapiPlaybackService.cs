@@ -16,6 +16,8 @@ public sealed class WasapiPlaybackService : IDisposable
 
     private SessionWaveProvider? provider;
 
+    public AudioLevelMeterService? OutputMeter => provider?.OutputMeter;
+
     private float volume = 1.0f;
 
     private bool loopEnabled;

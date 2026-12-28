@@ -279,7 +279,18 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
         RightPeak="{Binding RightRecordingPeak}"
         LeftClipping="{Binding LeftRecordingClipping}"
         RightClipping="{Binding RightRecordingClipping}"
-        ToolTip="Recording levels (dBFS)"/>
+        ToolTipService.ShowDuration="10000">
+                    <meters:StereoLevelMeter.Style>
+                        <Style TargetType="{x:Type meters:StereoLevelMeter}">
+                            <Setter Property="ToolTip" Value="Recording levels (dBFS)"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                    <Setter Property="ToolTip" Value="Playback levels after Catbird volume (dBFS)"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </meters:StereoLevelMeter.Style>
+                </meters:StereoLevelMeter>
 
             </Border>
 

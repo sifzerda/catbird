@@ -30,6 +30,8 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
     private bool disposed;
 
+    public AudioLevelMeterService OutputMeter { get; } = new();
+
     public WaveFormat WaveFormat { get; }
 
     public long TotalFrames => reader.TotalFrames;
@@ -240,30 +242,35 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         }
     }
 
-    // Independent output volume
-
+    // Measure only the frames actually supplied, after timeline edits and output gain.
     private void ApplyVolume(Span<byte> audio)
     {
         float gain = Volume;
-
-        if (gain == 1.0f)
-            return;
-
         if (gain == 0f)
         {
             audio.Clear();
-
             return;
         }
 
         Span<float> samples = MemoryMarshal.Cast<byte, float>(audio);
-
-        for (int i = 0; i < samples.Length; i++)
-            samples[i] *= gain;
+        float left = 0, right = 0;
+        int stride = Channels;
+        for (int i = 0; i < samples.Length; i += stride)
+        {
+            float l = samples[i] * gain;
+            if (gain != 1f) samples[i] = l;
+            if (float.IsFinite(l)) left = Math.Max(left, Math.Abs(l));
+            if (stride == 1) continue;
+            float r = samples[i + 1] * gain;
+            if (gain != 1f) samples[i + 1] = r;
+            if (float.IsFinite(r)) right = Math.Max(right, Math.Abs(r));
+        }
+        OutputMeter.Update(left, stride == 1 ? left : right);
     }
 
     private void ResetPlaybackCounters(long frame)
     {
+        OutputMeter.Reset();
         Interlocked.Exchange(ref positionFrames, frame);
 
         Interlocked.Exchange(ref playbackOriginFrame, frame);

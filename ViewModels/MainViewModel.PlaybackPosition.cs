@@ -27,6 +27,7 @@ public partial class MainViewModel
             playbackPositionTimer.Tick += PlaybackPositionTimer_Tick;
         }
 
+        ResetRecordingMeters();
         playbackPositionTimer.Start();
     }
 
@@ -35,6 +36,8 @@ public partial class MainViewModel
     private void StopPlaybackPositionTimer()
     {
         playbackPositionTimer?.Stop();
+        playbackService?.OutputMeter?.Reset();
+        if (!IsRecording) ResetRecordingMeters();
     }
 
     // Update the current audible position
@@ -55,6 +58,9 @@ public partial class MainViewModel
 
         try
         {
+            if (playbackService.OutputMeter is { } meter)
+                UpdateRecordingMeters(meter);
+
             TimeSpan position = playbackService.PlaybackPosition;
 
             if (position > Duration)
