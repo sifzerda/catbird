@@ -25,6 +25,14 @@ public sealed class WasapiPlaybackService : IDisposable
 
     public TimeSpan Duration => provider?.Duration ?? TimeSpan.Zero;
 
+    public TimeSpan RangeStart => provider?.RangeStart ?? TimeSpan.Zero;
+
+    public TimeSpan RangeEnd => provider?.RangeEnd ?? TimeSpan.Zero;
+
+    public TimeSpan RangeDuration => provider?.RangeDuration ?? TimeSpan.Zero;
+
+    public bool HasPlaybackRange => provider != null && (provider.StartFrame > 0 || provider.EndFrame < provider.TotalFrames);
+
     public TimeSpan SourcePosition => provider?.Position ?? TimeSpan.Zero;
 
     // Minimum position for the current playback operation
@@ -57,8 +65,8 @@ public sealed class WasapiPlaybackService : IDisposable
             if (position < playbackStartPosition)
                 return playbackStartPosition;
 
-            if (position > provider.Duration)
-                return provider.Duration;
+            if (position > provider.RangeEnd)
+                return provider.RangeEnd;
 
             return position;
         }
@@ -137,7 +145,6 @@ public sealed class WasapiPlaybackService : IDisposable
     }
 
     // Start or resume playback
-
     public void Play()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -151,7 +158,7 @@ public sealed class WasapiPlaybackService : IDisposable
             return;
         }
 
-        if (provider.PositionFrames >= provider.TotalFrames &&
+        if (provider.PositionFrames >= provider.EndFrame &&
             State == AudioPlaybackState.Stopped)
         {
             provider.Rewind();
@@ -226,6 +233,50 @@ public sealed class WasapiPlaybackService : IDisposable
 
             throw;
         }
+    }
+
+    // Configure playback boundaries using timestamps
+
+    public void SetPlaybackRange(TimeSpan start, TimeSpan end)
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+
+        if (provider == null)
+            throw new InvalidOperationException(
+                "No recording has been loaded.");
+
+        if (State != AudioPlaybackState.Stopped)
+            throw new InvalidOperationException(
+                "Stop playback before changing the playback range.");
+
+        long startFrame = (long)Math.Round(
+            start.TotalSeconds * provider.SampleRate);
+
+        long endFrame = (long)Math.Round(
+            end.TotalSeconds * provider.SampleRate);
+
+        provider.SetPlaybackRange(startFrame, endFrame);
+
+        playbackStartPosition = provider.RangeStart;
+
+        pausedPosition = playbackStartPosition;
+    }
+
+    // Restore playback of the complete recording
+
+    public void ClearPlaybackRange()
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+
+        if (State != AudioPlaybackState.Stopped)
+            throw new InvalidOperationException(
+                "Stop playback before clearing the playback range.");
+
+        provider?.ClearPlaybackRange();
+
+        playbackStartPosition = TimeSpan.Zero;
+
+        pausedPosition = TimeSpan.Zero;
     }
 
     // Seek before starting playback

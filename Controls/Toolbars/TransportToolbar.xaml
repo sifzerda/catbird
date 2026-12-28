@@ -42,7 +42,7 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                 <Button Style="{StaticResource TransportButton}"
         Command="{Binding PlayAudioCommand}"
         Foreground="{StaticResource PlayingBrush}"
-        ToolTip="Play (Space)"
+        ToolTip="Play Selection or From Cursor (Space)&#x0a;Play Entire Recording (Ctrl+Space)"
         Margin="0,0,6,0">
 
                     <md:PackIcon Kind="Play"

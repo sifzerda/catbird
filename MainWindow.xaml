@@ -67,6 +67,10 @@
 
         <KeyBinding Key="Right" Command="{Binding SeekForwardCommand}"/>
 
+        <!-- Play entire recording while retaining selection -->
+
+        <KeyBinding Key="Space" Modifiers="Control" Command="{Binding PlayEntireRecordingCommand}"/>
+
         <!-- Large playback navigation -->
 
         <KeyBinding Key="Left" Modifiers="Shift" Command="{Binding SeekBackwardLargeCommand}"/>

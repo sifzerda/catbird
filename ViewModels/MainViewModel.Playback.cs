@@ -57,7 +57,7 @@ public partial class MainViewModel
     private void RefreshTransportCommands()
     {
         PlayAudioCommand.NotifyCanExecuteChanged();
-
+        PlayEntireRecordingCommand.NotifyCanExecuteChanged();
         TransportStopCommand.NotifyCanExecuteChanged();
 
         TransportPauseCommand.NotifyCanExecuteChanged();
@@ -90,17 +90,24 @@ public partial class MainViewModel
                SelectedPlaybackDevice != null;
     }
 
-    // Start or resume playback
+    // Play the selection or continue from the cursor
 
     [RelayCommand(CanExecute = nameof(CanPlayAudio))]
     private void PlayAudio()
+    {
+        StartAudioPlayback(false);
+    }
+
+    // Shared playback initialisation
+
+    private void StartAudioPlayback(bool playEntireRecording)
     {
         if (!CanPlayAudio())
             return;
 
         try
         {
-            // Resume existing playback
+            // Resume paused playback
 
             if (IsPlaying && IsPaused && playbackService != null)
             {
@@ -112,7 +119,9 @@ public partial class MainViewModel
 
                 StartPlaybackPositionTimer();
 
-                StatusMessage = "Playing";
+                StatusMessage = IsSelectionPlayback
+                    ? "Playing selection"
+                    : "Playing";
 
                 return;
             }
@@ -139,20 +148,20 @@ public partial class MainViewModel
 
             ClearSeekingState();
 
+            ClearSelectionPlayback();
+
             playbackService = new WasapiPlaybackService();
 
-            playbackService.PlaybackStopped += PlaybackService_PlaybackStopped;
+            playbackService.PlaybackStopped +=
+                PlaybackService_PlaybackStopped;
 
             playbackService.Volume = (float)Volume;
 
             playbackService.Load(session, device);
 
-            // Restart from the beginning if positioned at the end
+            // Configure selection or complete recording playback
 
-            if (CurrentPosition >= playbackService.Duration)
-                CurrentPosition = TimeSpan.Zero;
-
-            playbackService.Seek(CurrentPosition);
+            ConfigurePlaybackRange(playEntireRecording);
 
             CapturePlaybackOrigin();
 
@@ -166,7 +175,11 @@ public partial class MainViewModel
 
             StartPlaybackPositionTimer();
 
-            StatusMessage = $"Playing • {session.Name}";
+            FollowPlaybackCursor();
+
+            StatusMessage = IsSelectionPlayback
+                ? $"Playing selection • {session.Name}"
+                : $"Playing • {session.Name}";
         }
         catch (Exception ex)
         {
@@ -259,6 +272,8 @@ public partial class MainViewModel
             {
                 ReleasePlayback();
 
+                ClearSelectionPlayback();
+
                 IsPlaying = false;
 
                 IsPaused = false;
@@ -289,18 +304,21 @@ public partial class MainViewModel
 
     // Handle normal completion, manual stop and device errors
 
+    // Handle playback completion, manual stop and seeking
+
     private void PlaybackService_PlaybackStopped(
-        object? sender,
-        StoppedEventArgs e)
+        object? sender, StoppedEventArgs e)
     {
         if (!ReferenceEquals(sender, playbackService))
             return;
 
         StopPlaybackPositionTimer();
 
-        // A seek temporarily stopped the playback device
+        // Reposition an active playback operation
 
-        if (pendingSeekPosition.HasValue && !playbackStopRequested && e.Exception == null)
+        if (pendingSeekPosition.HasValue &&
+            !playbackStopRequested &&
+            e.Exception == null)
         {
             CompletePlaybackSeek();
 
@@ -311,9 +329,16 @@ public partial class MainViewModel
 
         bool userStopped = playbackStopRequested;
 
+        bool playedSelection = IsSelectionPlayback;
+
+        TimeSpan completedPosition = playbackRangeEnd;
+
         ReleasePlayback();
 
+        ClearSelectionPlayback();
+
         IsPlaying = false;
+
         IsPaused = false;
 
         playbackStopRequested = false;
@@ -328,20 +353,23 @@ public partial class MainViewModel
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
-        else
+        else if (userStopped)
         {
-            if (userStopped)
-            {
-                RestorePlaybackOrigin();
-            }
-            else
-            {
-                CurrentPosition = Duration;
-
-                FollowPlaybackCursor();
-            }
+            RestorePlaybackOrigin();
 
             StatusMessage = "Ready";
+        }
+        else
+        {
+            CurrentPosition = playedSelection
+                ? completedPosition
+                : Duration;
+
+            FollowPlaybackCursor();
+
+            StatusMessage = playedSelection
+                ? "Selection playback complete"
+                : "Ready";
         }
 
         RefreshTransportCommands();
@@ -352,7 +380,7 @@ public partial class MainViewModel
     private void HandlePlaybackError(Exception ex)
     {
         ClearSeekingState();
-
+        ClearSelectionPlayback();
         StopPlaybackPositionTimer();
 
         ReleasePlayback();

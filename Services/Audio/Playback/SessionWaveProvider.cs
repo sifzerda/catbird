@@ -28,6 +28,16 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
     public long TotalFrames => totalFrames;
 
+    public long StartFrame => startFrame;
+
+    public long EndFrame => endFrame;
+
+    public TimeSpan RangeStart => TimeSpan.FromSeconds((double)startFrame / SampleRate);
+
+    public TimeSpan RangeEnd => TimeSpan.FromSeconds((double)endFrame / SampleRate);
+
+    public TimeSpan RangeDuration => TimeSpan.FromSeconds((double)(endFrame - startFrame) / SampleRate);
+
     public int SampleRate => WaveFormat.SampleRate;
 
     public int Channels => WaveFormat.Channels;

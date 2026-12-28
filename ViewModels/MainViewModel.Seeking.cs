@@ -56,6 +56,17 @@ public partial class MainViewModel
         {
             try
             {
+                if (position >= playbackService.RangeEnd)
+                {
+                    pendingSeekPosition = position;
+
+                    resumeAfterSeek = false;
+
+                    CompletePlaybackSeek();
+
+                    return;
+                }
+
                 playbackService.Seek(position);
 
                 StatusMessage = "Playback paused";
@@ -109,9 +120,17 @@ public partial class MainViewModel
 
             // Reaching the end completes playback
 
-            if (target >= Duration)
+            TimeSpan endPosition = IsSelectionPlayback
+                ? playbackRangeEnd
+                : Duration;
+
+            if (target >= endPosition)
             {
+                bool playedSelection = IsSelectionPlayback;
+
                 ReleasePlayback();
+
+                ClearSelectionPlayback();
 
                 IsPlaying = false;
 
@@ -119,9 +138,11 @@ public partial class MainViewModel
 
                 seekPaused = false;
 
-                CurrentPosition = Duration;
+                CurrentPosition = endPosition;
 
-                StatusMessage = "End of recording";
+                StatusMessage = playedSelection
+                    ? "End of selection"
+                    : "End of recording";
 
                 RefreshTransportCommands();
 
@@ -163,15 +184,23 @@ public partial class MainViewModel
         }
     }
 
-    // Keep positions inside the recording
+    // Keep playback positions inside the active playback range
 
     private TimeSpan ClampPlaybackPosition(TimeSpan position)
     {
-        if (position < TimeSpan.Zero)
-            return TimeSpan.Zero;
+        TimeSpan minimum = IsSelectionPlayback
+            ? playbackRangeStart
+            : TimeSpan.Zero;
 
-        if (position > Duration)
-            return Duration;
+        TimeSpan maximum = IsSelectionPlayback
+            ? playbackRangeEnd
+            : Duration;
+
+        if (position < minimum)
+            return minimum;
+
+        if (position > maximum)
+            return maximum;
 
         return position;
     }
