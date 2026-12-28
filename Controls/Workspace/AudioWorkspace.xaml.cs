@@ -52,8 +52,7 @@ public partial class AudioWorkspace : UserControl
         await LoadActiveSessionAsync();
     }
 
-    private void AudioWorkspace_Unloaded(
-        object sender, RoutedEventArgs e)
+    private void AudioWorkspace_Unloaded(object sender, RoutedEventArgs e)
     {
         loadCancellation?.Cancel();
         viewportCancellation?.Cancel();
@@ -339,30 +338,53 @@ public partial class AudioWorkspace : UserControl
 
     // Begin selection
 
-    private void WaveformCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    // Position the cursor, seek playback or begin a selection
+
+    private void WaveformCanvas_MouseLeftButtonDown(
+        object sender, MouseButtonEventArgs e)
     {
-        if (viewModel?.IsPlaying == true ||
-            viewModel?.IsRecording == true)
+        if (audio == null ||
+            viewModel == null ||
+            viewModel.IsRecording)
         {
             return;
         }
-
-        if (audio == null || viewModel == null)
-            return;
 
         Point position = e.GetPosition(WaveformCanvas);
 
         if (position.X < WaveformRenderer.LabelWidth)
             return;
 
+        if (WaveformCanvas.ActualWidth <= WaveformRenderer.LabelWidth)
+            return;
+
         Focus();
 
-        selectionAnchor = GetTimeFromPosition(position.X);
+        double seconds = GetTimeFromPosition(position.X);
 
-        TimeSpan time = TimeSpan.FromSeconds(selectionAnchor);
+        TimeSpan time = TimeSpan.FromSeconds(seconds);
+
+        // Reposition active or paused playback
+
+        if (viewModel.IsPlaying)
+        {
+            viewModel.SeekToPosition(time);
+
+            WaveformCanvas.InvalidateVisual();
+
+            e.Handled = true;
+
+            return;
+        }
+
+        // Begin a normal selection while stopped
+
+        selectionAnchor = seconds;
 
         viewModel.CurrentPosition = time;
+
         viewModel.SelectionStart = time;
+
         viewModel.SelectionEnd = time;
 
         isSelecting = WaveformCanvas.CaptureMouse();

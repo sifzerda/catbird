@@ -74,7 +74,8 @@ public partial class MainViewModel
         if (IsRecording ||
             IsGeneratingTestAudio ||
             IsProjectBusy ||
-            playbackStopRequested)
+            playbackStopRequested ||
+            pendingSeekPosition.HasValue)
         {
             return false;
         }
@@ -103,6 +104,8 @@ public partial class MainViewModel
 
             if (IsPlaying && IsPaused && playbackService != null)
             {
+                seekPaused = false;
+
                 playbackService.Play();
 
                 IsPaused = false;
@@ -134,10 +137,11 @@ public partial class MainViewModel
 
             ReleasePlayback();
 
+            ClearSeekingState();
+
             playbackService = new WasapiPlaybackService();
 
-            playbackService.PlaybackStopped +=
-                PlaybackService_PlaybackStopped;
+            playbackService.PlaybackStopped += PlaybackService_PlaybackStopped;
 
             playbackService.Volume = (float)Volume;
 
@@ -178,7 +182,8 @@ public partial class MainViewModel
     {
         if (playbackService == null ||
             !IsPlaying ||
-            playbackStopRequested)
+            playbackStopRequested ||
+            pendingSeekPosition.HasValue)
         {
             return;
         }
@@ -187,6 +192,8 @@ public partial class MainViewModel
         {
             if (IsPaused)
             {
+                seekPaused = false;
+
                 playbackService.Play();
 
                 IsPaused = false;
@@ -219,6 +226,8 @@ public partial class MainViewModel
 
     // Stop playback
 
+    // Stop playback and cancel pending navigation
+
     private void StopPlayback()
     {
         if (playbackService == null ||
@@ -232,13 +241,43 @@ public partial class MainViewModel
         {
             playbackStopRequested = true;
 
+            bool waitingForSeek = pendingSeekPosition.HasValue;
+
+            bool alreadyStopped = seekPaused;
+
+            ClearSeekingState();
+
             StopPlaybackPositionTimer();
 
             RefreshTransportCommands();
 
             StatusMessage = "Stopping playback...";
 
-            playbackService.Stop();
+            // Device already stopped during a paused seek
+
+            if (alreadyStopped)
+            {
+                ReleasePlayback();
+
+                IsPlaying = false;
+
+                IsPaused = false;
+
+                playbackStopRequested = false;
+
+                RestorePlaybackOrigin();
+
+                StatusMessage = "Ready";
+
+                RefreshTransportCommands();
+
+                return;
+            }
+
+            // An existing seek has already requested a device stop
+
+            if (!waitingForSeek)
+                playbackService.Stop();
         }
         catch (Exception ex)
         {
@@ -258,6 +297,17 @@ public partial class MainViewModel
             return;
 
         StopPlaybackPositionTimer();
+
+        // A seek temporarily stopped the playback device
+
+        if (pendingSeekPosition.HasValue && !playbackStopRequested && e.Exception == null)
+        {
+            CompletePlaybackSeek();
+
+            return;
+        }
+
+        ClearSeekingState();
 
         bool userStopped = playbackStopRequested;
 
@@ -301,6 +351,8 @@ public partial class MainViewModel
 
     private void HandlePlaybackError(Exception ex)
     {
+        ClearSeekingState();
+
         StopPlaybackPositionTimer();
 
         ReleasePlayback();
@@ -328,8 +380,7 @@ public partial class MainViewModel
         if (playbackService == null)
             return;
 
-        playbackService.PlaybackStopped -=
-            PlaybackService_PlaybackStopped;
+        playbackService.PlaybackStopped -= PlaybackService_PlaybackStopped;
 
         playbackService.Dispose();
         playbackService = null;
@@ -342,7 +393,7 @@ public partial class MainViewModel
         PropertyChanged -= Playback_PropertyChanged;
 
         DisposePlaybackPositionTimer();
-
+        ClearSeekingState();
         ReleasePlayback();
 
         playbackInitialised = false;

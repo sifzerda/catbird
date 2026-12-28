@@ -33,7 +33,9 @@ public partial class MainViewModel
     {
         return IsRecording
             ? CanPauseRecording()
-            : IsPlaying && !playbackStopRequested;
+            : IsPlaying &&
+              !playbackStopRequested &&
+              !pendingSeekPosition.HasValue;
     }
 
     [RelayCommand(CanExecute = nameof(CanTransportPause))]
@@ -79,11 +81,7 @@ public partial class MainViewModel
 
     private bool CanNavigateAudio()
     {
-        return HasAudio &&
-               !IsRecording &&
-               !IsPlaying &&
-               !IsGeneratingTestAudio &&
-               !IsProjectBusy;
+        return CanSeekAudio();
     }
 
     [RelayCommand(CanExecute = nameof(CanNavigateAudio))]
@@ -92,12 +90,15 @@ public partial class MainViewModel
         if (!CanNavigateAudio())
             return;
 
-        CurrentPosition = TimeSpan.Zero;
+        SeekToPosition(TimeSpan.Zero);
 
-        SelectionStart = TimeSpan.Zero;
-        SelectionEnd = TimeSpan.Zero;
+        if (!IsPlaying)
+        {
+            SelectionStart = TimeSpan.Zero;
+            SelectionEnd = TimeSpan.Zero;
 
-        StatusMessage = "Beginning of recording";
+            StatusMessage = "Beginning of recording";
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanNavigateAudio))]
@@ -106,11 +107,14 @@ public partial class MainViewModel
         if (!CanNavigateAudio())
             return;
 
-        CurrentPosition = Duration;
+        SeekToPosition(Duration);
 
-        SelectionStart = Duration;
-        SelectionEnd = Duration;
+        if (!IsPlaying)
+        {
+            SelectionStart = Duration;
+            SelectionEnd = Duration;
 
-        StatusMessage = "End of recording";
+            StatusMessage = "End of recording";
+        }
     }
 }

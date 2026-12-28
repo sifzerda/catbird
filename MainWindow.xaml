@@ -61,6 +61,18 @@
 
         <KeyBinding Key="End" Command="{Binding SkipToEndCommand}"/>
 
+        <!-- Short playback navigation -->
+
+        <KeyBinding Key="Left" Command="{Binding SeekBackwardCommand}"/>
+
+        <KeyBinding Key="Right" Command="{Binding SeekForwardCommand}"/>
+
+        <!-- Large playback navigation -->
+
+        <KeyBinding Key="Left" Modifiers="Shift" Command="{Binding SeekBackwardLargeCommand}"/>
+
+        <KeyBinding Key="Right" Modifiers="Shift" Command="{Binding SeekForwardLargeCommand}"/>
+
         <!-- Zoom in -->
 
         <KeyBinding Key="OemPlus" Modifiers="Control" Command="{Binding ZoomInCommand}"/>
