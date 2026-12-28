@@ -1,4 +1,5 @@
 using Catbird.Models;
+using Catbird.Models.Editing;
 using Catbird.Models.Audio;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
@@ -137,24 +138,21 @@ public sealed class WasapiPlaybackService : IDisposable
     // Load recording and selected playback device
 
     public void Load(
-        RecordingSession session,
-        AudioDeviceInfo device)
+    RecordingSession session,
+    AudioDeviceInfo device,
+    AudioTimeline? timeline = null)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
 
         ArgumentNullException.ThrowIfNull(session);
-
         ArgumentNullException.ThrowIfNull(device);
 
         if (State != AudioPlaybackState.Stopped)
-            throw new InvalidOperationException(
-                "Stop playback before loading another recording.");
+            throw new InvalidOperationException("Stop playback before loading another recording.");
 
-        if (device.Host != AudioHostType.Wasapi ||
-            !device.IsOutput)
+        if (device.Host != AudioHostType.Wasapi || !device.IsOutput)
         {
-            throw new InvalidOperationException(
-                "Select a Windows WASAPI playback device.");
+            throw new InvalidOperationException("Select a Windows WASAPI playback device.");
         }
 
         ReleasePlaybackResources();
@@ -163,7 +161,7 @@ public sealed class WasapiPlaybackService : IDisposable
         {
             endpoint = enumerator.GetDevice(device.Id);
 
-            provider = new SessionWaveProvider(session)
+            provider = new SessionWaveProvider(session, timeline)
             {
                 Volume = volume,
                 LoopEnabled = loopEnabled
@@ -201,8 +199,7 @@ public sealed class WasapiPlaybackService : IDisposable
             return;
         }
 
-        if (provider.PositionFrames >= provider.EndFrame &&
-            State == AudioPlaybackState.Stopped)
+        if (provider.PositionFrames >= provider.EndFrame && State == AudioPlaybackState.Stopped)
         {
             provider.Rewind();
         }
@@ -234,8 +231,7 @@ public sealed class WasapiPlaybackService : IDisposable
     {
         ObjectDisposedException.ThrowIf(disposed, this);
 
-        if (player == null ||
-            State != AudioPlaybackState.Playing)
+        if (player == null || State != AudioPlaybackState.Playing)
         {
             return;
         }
@@ -253,9 +249,7 @@ public sealed class WasapiPlaybackService : IDisposable
     {
         ObjectDisposedException.ThrowIf(disposed, this);
 
-        if (player == null ||
-            State is AudioPlaybackState.Stopped
-                or AudioPlaybackState.Stopping)
+        if (player == null || State is AudioPlaybackState.Stopped or AudioPlaybackState.Stopping)
         {
             return;
         }
@@ -283,21 +277,15 @@ public sealed class WasapiPlaybackService : IDisposable
         ObjectDisposedException.ThrowIf(disposed, this);
 
         if (provider == null)
-            throw new InvalidOperationException(
-                "No recording has been loaded.");
+            throw new InvalidOperationException("No recording has been loaded.");
 
         if (State != AudioPlaybackState.Stopped)
-            throw new InvalidOperationException(
-                "Stop playback before changing the playback range.");
+            throw new InvalidOperationException("Stop playback before changing the playback range.");
 
-        long startFrame = (long)Math.Round(
-            start.TotalSeconds * provider.SampleRate);
-
-        long endFrame = (long)Math.Round(
-            end.TotalSeconds * provider.SampleRate);
+        long startFrame = (long)Math.Round(start.TotalSeconds * provider.SampleRate);
+        long endFrame = (long)Math.Round(end.TotalSeconds * provider.SampleRate);
 
         provider.SetPlaybackRange(startFrame, endFrame);
-
         pausedPosition = provider.RangeStart;
     }
 
@@ -308,11 +296,9 @@ public sealed class WasapiPlaybackService : IDisposable
         ObjectDisposedException.ThrowIf(disposed, this);
 
         if (State != AudioPlaybackState.Stopped)
-            throw new InvalidOperationException(
-                "Stop playback before clearing the playback range.");
+            throw new InvalidOperationException("Stop playback before clearing the playback range.");
 
         provider?.ClearPlaybackRange();
-
         pausedPosition = TimeSpan.Zero;
     }
 
@@ -323,8 +309,7 @@ public sealed class WasapiPlaybackService : IDisposable
         ObjectDisposedException.ThrowIf(disposed, this);
 
         if (State != AudioPlaybackState.Stopped)
-            throw new InvalidOperationException(
-                "Stop playback before repositioning.");
+            throw new InvalidOperationException("Stop playback before repositioning.");
 
         provider?.Seek(position);
     }
@@ -336,23 +321,19 @@ public sealed class WasapiPlaybackService : IDisposable
         ObjectDisposedException.ThrowIf(disposed, this);
 
         if (State != AudioPlaybackState.Stopped)
-            throw new InvalidOperationException(
-                "Stop playback before rewinding.");
+            throw new InvalidOperationException("Stop playback before rewinding.");
 
         provider?.Rewind();
     }
 
     // Handle playback completion
 
-    private void Player_PlaybackStopped(
-        object? sender,
-        StoppedEventArgs e)
+    private void Player_PlaybackStopped(object? sender, StoppedEventArgs e)
     {
         if (disposed || !ReferenceEquals(sender, player))
             return;
 
         State = AudioPlaybackState.Stopped;
-
         PlaybackStopped?.Invoke(this, e);
     }
 

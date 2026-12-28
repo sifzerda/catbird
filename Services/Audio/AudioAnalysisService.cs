@@ -1,60 +1,96 @@
 using System.IO;
-using System.Runtime.InteropServices;
 using Catbird.Models;
 using Catbird.Models.Audio;
+using Catbird.Models.Editing;
+using Catbird.Services.Audio.Editing;
 
 namespace Catbird.Services.Audio;
 
 public sealed class AudioAnalysisService
 {
-    private const int BufferSize = 262144;
+    private const int BufferSize = 65536;
 
-    // Analyse an existing recording
+    // Analyse an original recording
 
     public Task<AudioLevelAnalysis> AnalyseAsync(
         RecordingSession session,
         CancellationToken cancellationToken = default)
     {
-        string path = session.AudioPath;
-        int channels = session.Channels;
-        int bitsPerSample = session.BitsPerSample;
+        var timeline = AudioTimeline.FromRecording(
+            session.Id,
+            session.FrameCount,
+            session.SampleRate,
+            session.Channels);
 
-        return Task.Run(
-            () => Analyse(path, channels, bitsPerSample, cancellationToken),
-            cancellationToken);
+        return AnalyseTimelineAsync(session, timeline, cancellationToken);
     }
 
-    // Process audio in small blocks
+    // Analyse an edited recording
+
+    public Task<AudioLevelAnalysis> AnalyseTimelineAsync(
+        RecordingSession session,
+        AudioTimeline timeline,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(timeline);
+
+        string path = session.AudioPath;
+        Guid sourceId = session.Id;
+        int channels = session.Channels;
+        int sampleRate = session.SampleRate;
+        int bitsPerSample = session.BitsPerSample;
+
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!File.Exists(path))
+                throw new FileNotFoundException(
+                    "Recording audio not found.", path);
+
+            if (channels is not (1 or 2))
+                throw new InvalidDataException(
+                    "Unsupported channel count.");
+
+            if (bitsPerSample != 32)
+                throw new InvalidDataException(
+                    "Expected 32-bit floating-point audio.");
+
+            if (timeline.Channels != channels ||
+                timeline.SampleRate != sampleRate)
+            {
+                throw new InvalidDataException(
+                    "Timeline audio format does not match the recording.");
+            }
+
+            int bytesPerFrame = channels * sizeof(float);
+
+            if (new FileInfo(path).Length % bytesPerFrame != 0)
+                throw new InvalidDataException(
+                    "Recording contains incomplete frames.");
+
+            using var reader = new AudioTimelineReader(
+                timeline,
+                id => id == sourceId
+                    ? path
+                    : throw new InvalidDataException(
+                        "Unknown audio source."));
+
+            return Analyse(reader, cancellationToken);
+
+        }, cancellationToken);
+    }
+
+    // Analyse audio in bounded blocks
 
     private static AudioLevelAnalysis Analyse(
-        string path,
-        int channels,
-        int bitsPerSample,
+        AudioTimelineReader reader,
         CancellationToken cancellationToken)
     {
-        if (!File.Exists(path))
-            throw new FileNotFoundException("Recording audio not found.", path);
+        float[] buffer = new float[BufferSize];
 
-        if (channels is not (1 or 2))
-            throw new InvalidDataException("Unsupported channel count.");
-
-        if (bitsPerSample != 32)
-            throw new InvalidDataException("Expected 32-bit floating-point audio.");
-
-        using var stream = new FileStream(
-            path,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            65536,
-            FileOptions.SequentialScan);
-
-        int bytesPerFrame = channels * sizeof(float);
-
-        if (stream.Length % bytesPerFrame != 0)
-            throw new InvalidDataException("Recording contains incomplete frames.");
-
-        byte[] buffer = new byte[BufferSize];
+        int channels = reader.Channels;
 
         float leftPeak = 0;
         float rightPeak = 0;
@@ -65,28 +101,27 @@ public sealed class AudioAnalysisService
         long frames = 0;
         long clippedSamples = 0;
 
-        while (stream.Position < stream.Length)
+        while (!reader.EndOfStream)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            int count = (int)Math.Min(
-                buffer.Length, stream.Length - stream.Position);
+            int count = reader.Read(buffer.AsSpan());
 
-            stream.ReadExactly(buffer.AsSpan(0, count));
+            if (count == 0)
+                throw new EndOfStreamException(
+                    "Unexpected end of audio timeline.");
 
-            var samples = MemoryMarshal.Cast<byte, float>(
-                buffer.AsSpan(0, count));
-
-            for (int i = 0; i < samples.Length; i += channels)
+            for (int i = 0; i < count; i += channels)
             {
-                float left = samples[i];
+                float left = buffer[i];
 
                 float right = channels == 2
-                    ? samples[i + 1]
+                    ? buffer[i + 1]
                     : left;
 
                 if (!float.IsFinite(left) || !float.IsFinite(right))
-                    throw new InvalidDataException("Invalid audio sample detected.");
+                    throw new InvalidDataException(
+                        "Invalid audio sample detected.");
 
                 float absoluteLeft = Math.Abs(left);
                 float absoluteRight = Math.Abs(right);
@@ -121,7 +156,6 @@ public sealed class AudioAnalysisService
                 : 0,
 
             FrameCount = frames,
-
             ClippedSamples = clippedSamples
         };
     }

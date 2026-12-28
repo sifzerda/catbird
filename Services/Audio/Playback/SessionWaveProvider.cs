@@ -1,6 +1,8 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using Catbird.Models;
+using Catbird.Models.Editing;
+using Catbird.Services.Audio.Editing;
 using NAudio.Wave;
 
 namespace Catbird.Services.Audio.Playback;
@@ -9,32 +11,62 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 {
     private readonly object sync = new();
 
-    private readonly FileStream stream;
+    private readonly AudioTimelineReader reader;
 
     private readonly int bytesPerFrame;
-
-    private readonly long totalFrames;
 
     private long startFrame;
     private long endFrame;
 
     private long positionFrames;
-    private int loopEnabled;
 
     private long completedLoops;
-
     private long suppliedFrames;
-
     private long playbackOriginFrame;
+
+    private int loopEnabled;
+
     private float volume = 1.0f;
 
     private bool disposed;
 
     public WaveFormat WaveFormat { get; }
 
-    public long TotalFrames => totalFrames;
+    public long TotalFrames => reader.TotalFrames;
 
-    // Enable continuous playback
+    public long StartFrame => startFrame;
+
+    public long EndFrame => endFrame;
+
+    public int SampleRate => reader.SampleRate;
+
+    public int Channels => reader.Channels;
+
+    public TimeSpan Duration => reader.Duration;
+
+    public TimeSpan RangeStart =>
+        TimeSpan.FromSeconds((double)startFrame / SampleRate);
+
+    public TimeSpan RangeEnd =>
+        TimeSpan.FromSeconds((double)endFrame / SampleRate);
+
+    public TimeSpan RangeDuration =>
+        TimeSpan.FromSeconds((double)(endFrame - startFrame) / SampleRate);
+
+    public long PositionFrames =>
+        Interlocked.Read(ref positionFrames);
+
+    public long CompletedLoops =>
+        Interlocked.Read(ref completedLoops);
+
+    public long SuppliedFrames =>
+        Interlocked.Read(ref suppliedFrames);
+
+    public long PlaybackOriginFrame =>
+        Interlocked.Read(ref playbackOriginFrame);
+
+    public TimeSpan Position =>
+        TimeSpan.FromSeconds((double)PositionFrames / SampleRate);
 
     public bool LoopEnabled
     {
@@ -43,42 +75,6 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         set => Interlocked.Exchange(
             ref loopEnabled, value ? 1 : 0);
     }
-
-    // Completed source loop iterations
-
-    public long CompletedLoops =>
-        Interlocked.Read(ref completedLoops);
-
-    // Total frames supplied since the most recent seek
-
-    public long SuppliedFrames =>
-        Interlocked.Read(ref suppliedFrames);
-
-    public long PlaybackOriginFrame =>
-        Interlocked.Read(ref playbackOriginFrame);
-    public long StartFrame => startFrame;
-
-    public long EndFrame => endFrame;
-
-    public TimeSpan RangeStart => TimeSpan.FromSeconds((double)startFrame / SampleRate);
-
-    public TimeSpan RangeEnd => TimeSpan.FromSeconds((double)endFrame / SampleRate);
-
-    public TimeSpan RangeDuration => TimeSpan.FromSeconds((double)(endFrame - startFrame) / SampleRate);
-
-    public int SampleRate => WaveFormat.SampleRate;
-
-    public int Channels => WaveFormat.Channels;
-
-    public TimeSpan Duration => TimeSpan.FromSeconds((double)totalFrames / SampleRate);
-
-    // Thread-safe source position without locking the audio stream
-
-    public long PositionFrames => Interlocked.Read(ref positionFrames);
-
-    public TimeSpan Position => TimeSpan.FromSeconds((double)PositionFrames / SampleRate);
-
-    // Independent playback volume
 
     public float Volume
     {
@@ -94,9 +90,18 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         }
     }
 
-    // Open an existing recording
+    // Original recording playback
 
     public SessionWaveProvider(RecordingSession session)
+        : this(session, null)
+    {
+    }
+
+    // Editing-aware recording playback
+
+    public SessionWaveProvider(
+        RecordingSession session,
+        AudioTimeline? timeline)
     {
         ArgumentNullException.ThrowIfNull(session);
 
@@ -108,13 +113,13 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
             throw new InvalidOperationException(
                 "The recording requires recovery before playback.");
 
-        if (session.Channels is not (1 or 2))
-            throw new InvalidDataException(
-                "Unsupported playback channel count.");
-
         if (session.BitsPerSample != 32)
             throw new InvalidDataException(
                 "Expected 32-bit floating-point audio.");
+
+        if (session.Channels is not (1 or 2))
+            throw new InvalidDataException(
+                "Unsupported channel count.");
 
         if (session.SampleRate <= 0)
             throw new InvalidDataException(
@@ -125,47 +130,53 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
                 "Recording audio file not found.",
                 session.AudioPath);
 
-        WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(
-            session.SampleRate, session.Channels);
-
         bytesPerFrame = session.Channels * sizeof(float);
 
-        stream = new FileStream(
-            session.AudioPath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            65536,
-            FileOptions.SequentialScan);
+        long fileSize = new FileInfo(session.AudioPath).Length;
 
-        try
+        if (fileSize % bytesPerFrame != 0)
+            throw new InvalidDataException(
+                "Recording contains incomplete audio frames.");
+
+        long originalFrames = fileSize / bytesPerFrame;
+
+        timeline ??= AudioTimeline.FromRecording(
+            session.Id,
+            originalFrames,
+            session.SampleRate,
+            session.Channels);
+
+        if (timeline.SampleRate != session.SampleRate ||
+            timeline.Channels != session.Channels)
         {
-            if (stream.Length % bytesPerFrame != 0)
-                throw new InvalidDataException(
-                    "Recording contains incomplete audio frames.");
-
-            totalFrames = stream.Length / bytesPerFrame;
-
-            if (totalFrames == 0)
-                throw new InvalidDataException(
-                    "The recording contains no audio.");
-
-            startFrame = 0;
-            endFrame = totalFrames;
+            throw new InvalidDataException(
+                "The editing timeline has an incompatible audio format.");
         }
-        catch
-        {
-            stream.Dispose();
 
-            throw;
-        }
+        if (timeline.IsEmpty)
+            throw new InvalidDataException(
+                "The recording contains no audio.");
+
+        WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(
+            timeline.SampleRate, timeline.Channels);
+
+        reader = new AudioTimelineReader(
+            timeline,
+            sourceId =>
+            {
+                if (sourceId != session.Id)
+                    throw new InvalidDataException(
+                        "External audio source playback is not available yet.");
+
+                return session.AudioPath;
+            });
+
+        startFrame = 0;
+
+        endFrame = reader.TotalFrames;
     }
 
-    // Supply audio to the playback device
-
-    // Stream audio and optionally wrap around playback boundaries
-
-    // Stream audio and optionally wrap around playback boundaries
+    // Stream edited audio into the playback device
 
     public int Read(Span<byte> buffer)
     {
@@ -173,32 +184,25 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            int requestedFrames = buffer.Length / bytesPerFrame;
+            int requestedBytes =
+                buffer.Length / bytesPerFrame * bytesPerFrame;
 
-            if (requestedFrames <= 0)
+            if (requestedBytes <= 0)
                 return 0;
-
-            int requestedBytes = requestedFrames * bytesPerFrame;
 
             int totalBytesRead = 0;
 
             while (totalBytesRead < requestedBytes)
             {
-                long currentFrame = stream.Position / bytesPerFrame;
-
-                long remainingFrames = endFrame - currentFrame;
-
-                // End of playback range
+                long remainingFrames =
+                    endFrame - reader.PositionFrames;
 
                 if (remainingFrames <= 0)
                 {
                     if (!LoopEnabled || endFrame <= startFrame)
                         break;
 
-                    stream.Position = checked(
-                        startFrame * bytesPerFrame);
-
-                    currentFrame = startFrame;
+                    reader.Seek(startFrame);
 
                     remainingFrames = endFrame - startFrame;
 
@@ -219,9 +223,13 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
                 Span<byte> destination = buffer.Slice(
                     totalBytesRead, bytesToRead);
 
-                stream.ReadExactly(destination);
+                int bytesRead = reader.ReadBytes(destination);
 
-                totalBytesRead += bytesToRead;
+                if (bytesRead != bytesToRead)
+                    throw new EndOfStreamException(
+                        "The editing timeline ended unexpectedly.");
+
+                totalBytesRead += bytesRead;
             }
 
             if (totalBytesRead == 0)
@@ -230,18 +238,16 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
             ApplyVolume(buffer[..totalBytesRead]);
 
             Interlocked.Exchange(
-                ref positionFrames,
-                stream.Position / bytesPerFrame);
+                ref positionFrames, reader.PositionFrames);
 
             Interlocked.Add(
-                ref suppliedFrames,
-                totalBytesRead / bytesPerFrame);
+                ref suppliedFrames, totalBytesRead / bytesPerFrame);
 
             return totalBytesRead;
         }
     }
 
-    // Apply volume without modifying the original recording
+    // Independent output volume
 
     private void ApplyVolume(Span<byte> audio)
     {
@@ -263,8 +269,6 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
             samples[i] *= gain;
     }
 
-    // Reset playback counters after repositioning
-
     private void ResetPlaybackCounters(long frame)
     {
         Interlocked.Exchange(ref positionFrames, frame);
@@ -276,7 +280,7 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         Interlocked.Exchange(ref completedLoops, 0);
     }
 
-    // Seek to a specific recording frame
+    // Reposition the editing timeline
 
     public void Seek(long frame)
     {
@@ -286,22 +290,21 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
             frame = Math.Clamp(frame, startFrame, endFrame);
 
-            stream.Position = checked(frame * bytesPerFrame);
+            reader.Seek(frame);
 
             ResetPlaybackCounters(frame);
         }
     }
 
-    // Seek to a timestamp
-
     public void Seek(TimeSpan position)
     {
-        long frame = (long)Math.Round(position.TotalSeconds * SampleRate);
+        long frame = checked((long)Math.Round(
+            position.TotalSeconds * SampleRate));
 
         Seek(frame);
     }
 
-    // Restrict playback to a selection
+    // Configure selection playback
 
     public void SetPlaybackRange(long start, long end)
     {
@@ -309,23 +312,23 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            start = Math.Clamp(start, 0, totalFrames);
+            start = Math.Clamp(start, 0, TotalFrames);
 
-            end = Math.Clamp(end, start, totalFrames);
+            end = Math.Clamp(end, start, TotalFrames);
 
             if (end <= start)
                 throw new ArgumentException(
                     "The playback range must contain audio.");
 
             startFrame = start;
+
             endFrame = end;
 
-            stream.Position = checked(startFrame * bytesPerFrame);
+            reader.Seek(startFrame);
+
             ResetPlaybackCounters(startFrame);
         }
     }
-
-    // Restore full recording playback
 
     public void ClearPlaybackRange()
     {
@@ -334,11 +337,10 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
             ObjectDisposedException.ThrowIf(disposed, this);
 
             startFrame = 0;
-            endFrame = totalFrames;
+
+            endFrame = TotalFrames;
         }
     }
-
-    // Return to the beginning
 
     public void Rewind()
     {
@@ -346,7 +348,7 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            stream.Position = checked(startFrame * bytesPerFrame);
+            reader.Seek(startFrame);
 
             ResetPlaybackCounters(startFrame);
         }
@@ -361,7 +363,7 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
             disposed = true;
 
-            stream.Dispose();
+            reader.Dispose();
         }
     }
 }

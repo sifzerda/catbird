@@ -53,14 +53,21 @@ internal static partial class Program
 
             Run("Recording queue overflow", TestQueueOverflow);
             Run("Two-hour waveform simulation", TestTwoHourWaveform);
-
             Run("Playback range boundaries", TestPlaybackRange);
-
             Run("Continuous loop playback", TestLoopPlayback);
-
             Run("Loop playback disabled", TestLoopDisabled);
 
             RunEditingTests();
+            RunEditingPlaybackTests();
+
+            // Editing-aware audio analysis
+
+            Run("Original audio analysis", TestOriginalAudioAnalysis);
+            Run("Amplified audio analysis", TestAmplifiedAudioAnalysis);
+            Run("Attenuated audio analysis", TestAttenuatedAudioAnalysis);
+            Run("Trimmed audio analysis", TestTrimmedAudioAnalysis);
+            Run("Edited audio clipping", TestEditedAudioClipping);
+            Run("Silent audio analysis", TestSilentAudioAnalysis);
 
             if (extended)
             {
@@ -761,7 +768,7 @@ internal static partial class Program
     private static void TestSessionSavedRevision()
     {
         var state = new SessionEditState(Guid.NewGuid(), 480000, 48000, 2);
-        var trimmed = state.Timeline.Slice( new AudioEditRange(0, 96000));
+        var trimmed = state.Timeline.Slice(new AudioEditRange(0, 96000));
 
         state.ApplyEdit("Trim", trimmed, new AudioEditRange(0, 0), 0);
 

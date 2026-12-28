@@ -39,7 +39,26 @@ public partial class MainViewModel
 
             StatusMessage = "Analysing recording...";
 
-            var result = await audioAnalysisService.AnalyseAsync(session);
+            var editState = ActiveEditState;
+
+            var timeline = editState?.SessionId == session.Id
+                ? editState.Timeline
+                : null;
+
+            var result = timeline != null
+                ? await audioAnalysisService.AnalyseTimelineAsync(session, timeline)
+                : await audioAnalysisService.AnalyseAsync(session);
+
+            // Ignore results if the user switched recordings or edited the audio
+
+            if (ActiveSession != session ||
+                (timeline != null &&
+                 !ReferenceEquals(ActiveEditState?.Timeline, timeline)))
+            {
+                return;
+            }
+
+            var analysedDuration = TimeSpan.FromSeconds((double)result.FrameCount / session.SampleRate);
 
             string gain = result.IsSilent
                 ? "Unavailable"
@@ -48,7 +67,7 @@ public partial class MainViewModel
             string report =
                 $"RECORDING\n\n" +
                 $"Name: {session.Name}\n" +
-                $"Duration: {session.Duration}\n" +
+                $"Duration: {analysedDuration}\n" +
                 $"Sample rate: {session.SampleRate:N0} Hz\n" +
                 $"Channels: {session.Channels}\n" +
                 $"Frames: {result.FrameCount:N0}\n\n" +

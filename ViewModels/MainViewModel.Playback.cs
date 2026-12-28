@@ -89,6 +89,7 @@ public partial class MainViewModel
                ActiveSession != null &&
                !ActiveSession.IsDemo &&
                !ActiveSession.RequiresRecovery &&
+               ActiveEditState?.HasAudio != false &&
                SelectedPlaybackDevice != null;
     }
 
@@ -159,7 +160,11 @@ public partial class MainViewModel
 
             playbackService.Volume = (float)Volume;
             playbackService.LoopEnabled = IsLoopEnabled;
-            playbackService.Load(session, device);
+            var timeline = ActiveEditState?.SessionId == session.Id
+    ? ActiveEditState.Timeline
+    : null;
+
+            playbackService.Load(session, device, timeline);
 
             // Configure selection or complete recording playback
 

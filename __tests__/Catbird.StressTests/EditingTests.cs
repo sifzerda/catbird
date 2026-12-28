@@ -287,21 +287,14 @@ internal static partial class Program
     private static void TestHistoryNotifications()
     {
         var timeline = CreateTestTimeline();
-
         var history = new AudioEditHistory(AudioEditSnapshot.Create(timeline));
-
         int notifications = 0;
 
         history.Changed += (_, _) => notifications++;
-
         history.Execute("Test edit", AudioEditSnapshot.Create(timeline));
-
         history.Undo();
-
         history.Redo();
-
         history.MarkSaved();
-
         history.ClearHistory();
 
         Check(notifications == 5, "Incorrect number of editing history notifications.");

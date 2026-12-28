@@ -112,8 +112,6 @@ public partial class MainViewModel
 
     // Refresh calculated editing properties
 
-    // Refresh calculated editing properties
-
     private void RefreshEditingProperties()
     {
         OnPropertyChanged(nameof(ActiveTimeline));
@@ -133,6 +131,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(CanEditAudio));
 
         RefreshEditHistoryCommands();
+
+        RefreshTransportCommands();
     }
 
     // Convert the current highlighted selection to frames
