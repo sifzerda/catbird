@@ -1,22 +1,25 @@
+using System.IO;
+using System.Runtime.InteropServices;
 using Catbird.Models;
 using Catbird.Models.Audio;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
-using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
 
 namespace Catbird.Services.Audio.Recording;
 
 public sealed class WasapiRecordingService : IAudioRecordingService
 {
     private readonly RecordingSampleProcessor processor = new();
+
     public long FramesRecorded => processor.FramesRecorded;
+
     public AudioLevelMeterService LevelMeter => processor.LevelMeter;
+
     public LiveWaveformBuffer LiveWaveform => processor.LiveWaveform;
+
     public RecordingPauseController PauseController { get; } = new();
 
-    // Record from a WASAPI input or loopback device
+    // Start a WASAPI recording
 
     public async Task RecordAsync(AudioDeviceInfo device, RecordingSession session, AudioFileWriter writer, CancellationToken cancellationToken)
     {
@@ -26,9 +29,14 @@ public sealed class WasapiRecordingService : IAudioRecordingService
         if (session.Channels is not (1 or 2))
             throw new InvalidOperationException("Only mono and stereo recording are supported.");
 
+        if (cancellationToken.IsCancellationRequested)
+            return;
+
         processor.Reset(session.SampleRate);
+
         using var enumerator = new MMDeviceEnumerator();
         using var endpoint = enumerator.GetDevice(device.Id);
+
         var format = WaveFormat.CreateIeeeFloatWaveFormat(session.SampleRate, session.Channels);
 
         if (device.IsLoopback)
@@ -41,12 +49,10 @@ public sealed class WasapiRecordingService : IAudioRecordingService
         }
     }
 
-    // Record system audio
+    // Record speakers or headphones through loopback
 
     private async Task RecordLoopbackAsync(MMDevice endpoint, WaveFormat format, AudioFileWriter writer, CancellationToken cancellationToken)
     {
-        // Preserve silent passages between sounds
-
         await using var silencePlayer = new WasapiPlayerBuilder()
             .WithDevice(endpoint)
             .Build();
@@ -76,7 +82,7 @@ public sealed class WasapiRecordingService : IAudioRecordingService
         }
     }
 
-    // Record microphone, Stereo Mix or other capture inputs
+    // Record microphone or Stereo Mix
 
     private async Task RecordInputAsync(MMDevice endpoint, WaveFormat format, AudioFileWriter writer, CancellationToken cancellationToken)
     {
@@ -88,36 +94,65 @@ public sealed class WasapiRecordingService : IAudioRecordingService
         await CaptureAsync(recorder, writer, cancellationToken);
     }
 
-    // Shared audio capture pipeline
+    // Capture audio through a bounded recording queue
 
     private async Task CaptureAsync(WasapiRecorder recorder, AudioFileWriter writer, CancellationToken cancellationToken)
     {
-        try
-        {
-            await foreach (var buffer in recorder.CaptureAsync(cancellationToken))
-            {
-                // Keep the audio device active while paused
+        var buffers = new RecordingBufferProcessor();
+        var continuity = new RecordingContinuityMonitor();
 
+        writer.Diagnostics.AttachRecordingHealth(buffers.Queue, continuity);
+
+        int bytesPerFrame = writer.Format.BytesPerFrame;
+
+        // Windows AUDCLNT_BUFFERFLAGS values
+
+        const int discontinuityFlag = 0x1;
+        const int timestampErrorFlag = 0x4;
+
+        recorder.DataAvailable +=
+            (data, flags, devicePosition, qpcPosition) =>
+            {
                 if (PauseController.IsPaused)
-                    continue;
+                {
+                    continuity.ResetPosition();
 
-                WriteAudio(buffer.Data, writer);
-            }
+                    return;
+                }
 
-            if (!cancellationToken.IsCancellationRequested)
-            {
-                throw new IOException("The recording device stopped unexpectedly.");
-            }
-        }
-        catch (OperationCanceledException)
-            when (cancellationToken.IsCancellationRequested)
+                if (data.IsEmpty)
+                    return;
+
+                if (data.Length % bytesPerFrame != 0)
+                {
+                    buffers.Fail(new InvalidDataException("Incomplete WASAPI audio frame received."));
+
+                    return;
+                }
+
+                int frameCount = data.Length / bytesPerFrame;
+
+                int packetFlags = (int)flags;
+
+                continuity.Inspect(devicePosition, frameCount, (packetFlags & discontinuityFlag) != 0, (packetFlags & timestampErrorFlag) != 0);
+
+                buffers.Enqueue(data);
+            };
+
+        recorder.RecordingStopped += (_, e) =>
         {
-            // Recording stopped normally.
-        }
+            buffers.NotifyStopped(e.Exception);
+        };
+
+        await buffers.RunAsync(
+            recorder.StartRecording,
+            recorder.StopRecording,
+            buffer => WriteAudio(buffer.Memory, writer),
+            cancellationToken);
     }
 
-    // Write interleaved floating-point audio, Measure and write interleaved floating-point audio
-    // Convert incoming WASAPI bytes into floating-point samples
+    // Convert queued bytes into floating-point samples
+
     private void WriteAudio(ReadOnlyMemory<byte> data, AudioFileWriter writer)
     {
         if (data.IsEmpty)

@@ -1,10 +1,28 @@
 ﻿using System.Diagnostics;
 using Catbird.Models.Audio;
+using Catbird.Services.Audio.Recording;
 
 namespace Catbird.Services.Audio;
 
 public sealed class RecordingDiagnosticsService
 {
+    private RecordingBufferQueue? recordingQueue;
+
+    private RecordingContinuityMonitor? continuityMonitor;
+
+    public RecordingBufferQueue? RecordingQueue => Volatile.Read(ref recordingQueue);
+
+    public RecordingContinuityMonitor? ContinuityMonitor => Volatile.Read(ref continuityMonitor);
+
+    // Attach recording health diagnostics
+
+    public void AttachRecordingHealth(
+        RecordingBufferQueue queue,
+        RecordingContinuityMonitor? monitor = null)
+    {
+        Volatile.Write(ref continuityMonitor, monitor);
+        Volatile.Write(ref recordingQueue, queue);
+    }
     private const double SlowWriteThresholdMs = 50;
 
     private readonly object sync = new();
