@@ -8,7 +8,10 @@ public sealed record AudioEditSnapshot
 
     public long CursorFrame { get; }
 
-    public Guid RevisionId { get; }
+    public Guid RevisionId { get; private init; }
+
+    internal AudioEditSnapshot WithView(AudioEditRange selection, long cursor) =>
+        new AudioEditSnapshot(Timeline, selection, cursor) { RevisionId = this.RevisionId };
 
     public AudioEditSnapshot(AudioTimeline timeline, AudioEditRange selection, long cursorFrame)
     {

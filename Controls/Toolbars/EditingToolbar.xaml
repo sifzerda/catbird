@@ -167,7 +167,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Amplify or Attenuate"
-                        IsEnabled="False">
+                        Command="{Binding AmplifyCommand}">
 
                     <md:PackIcon Kind="VolumeHigh"/>
 

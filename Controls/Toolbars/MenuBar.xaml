@@ -210,7 +210,7 @@
                     <Separator/>
 
                     <MenuItem Header="Amplify..."
-                              IsEnabled="False"/>
+                              Command="{Binding AmplifyCommand}"/>
 
                     <MenuItem Header="Normalise..."
                               IsEnabled="False"/>

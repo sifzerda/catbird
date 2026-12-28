@@ -59,6 +59,8 @@ internal static partial class Program
 
             RunEditingTests();
             RunEditingPlaybackTests();
+            RunPersistenceTests();
+            RunGainTests();
 
             // Editing-aware audio analysis
 

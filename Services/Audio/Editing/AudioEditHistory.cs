@@ -54,6 +54,14 @@ public sealed class AudioEditHistory
         savedRevision = initialState.RevisionId;
     }
 
+    // Snapshot the actual pre-edit selection without changing the saved audio revision.
+    internal void CaptureView(Catbird.Models.Editing.AudioEditRange selection, long cursor)
+    {
+        Current = Current.WithView(selection, cursor);
+        if (CanUndo) entries[position - 1] = entries[position - 1] with { After = Current };
+        if (CanRedo) entries[position] = entries[position] with { Before = Current };
+    }
+
     // Add an editing operation
 
     public void Execute(
@@ -161,6 +169,18 @@ public sealed class AudioEditHistory
     public IReadOnlyList<AudioEditHistoryEntry> GetEntries()
     {
         return entries.AsReadOnly();
+    }
+
+    internal bool IsSaved(AudioEditSnapshot snapshot) => snapshot.RevisionId == savedRevision;
+
+    internal void Restore(List<AudioEditHistoryEntry> restored, AudioEditSnapshot current,
+        int index, Guid saved)
+    {
+        entries.Clear();
+        entries.AddRange(restored);
+        Current = current;
+        position = index;
+        savedRevision = saved;
     }
 
     private void NotifyChanged()
