@@ -96,7 +96,7 @@ public sealed class WaveformViewportService
                 return null; // Use the edited overview instead of the original peak cache.
 
             using var reader = new Editing.AudioTimelineReader(timeline, source =>
-                source == id ? path : throw new InvalidDataException("Unexpected source."));
+                Editing.ClipFiles.Resolve(path, id, source));
             long first = Math.Max(0, start - 1);
             int count = checked((int)((end < total ? end + 1 : total) - first));
             reader.Seek(first);

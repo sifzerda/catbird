@@ -162,14 +162,7 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
         reader = new AudioTimelineReader(
             timeline,
-            sourceId =>
-            {
-                if (sourceId != session.Id)
-                    throw new InvalidDataException(
-                        "External audio source playback is not available yet.");
-
-                return session.AudioPath;
-            });
+            sourceId => ClipFiles.Resolve(session.AudioPath, session.Id, sourceId));
 
         startFrame = 0;
 

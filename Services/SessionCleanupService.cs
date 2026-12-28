@@ -64,7 +64,7 @@ public sealed class SessionCleanupService
         {
             string name = Path.GetFileName(file);
 
-            if (!AllowedFiles.Contains(name))
+            if (!AllowedFiles.Contains(name) && !Catbird.Services.Audio.Editing.ClipFiles.IsClip(name))
                 throw new IOException($"Unexpected session file: {name}");
 
             if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)

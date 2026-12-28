@@ -6,11 +6,12 @@ using Catbird.Models.Editing;
 
 namespace Catbird.Services.Audio.Editing;
 
-// All ranges refer to the containing session's PCM. Project import assigns a new session ID.
+// An omitted asset identifies the original PCM. Pasted assets belong to this session.
 internal static class EditStore
 {
     private const int Limit = 16 * 1024 * 1024;
-    private sealed record Part(long Offset, long Length, double Gain);
+    private sealed record Part(long Offset, long Length, double Gain,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? Asset = null);
     private sealed record Revision(bool Original, Part[] Parts, long Start, long End,
         long Cursor, string Label, DateTimeOffset Created);
     private sealed record Document(int Version, long Frames, int Rate, int Channels,
@@ -29,6 +30,7 @@ internal static class EditStore
         var entries = history.GetEntries();
         var revisions = new List<Revision>();
         int saved = -1;
+        var assets = new Dictionary<Guid, long>();
         int remaining = 150000;
 
         void Add(AudioEditSnapshot snapshot, string label, DateTimeOffset created)
@@ -39,9 +41,10 @@ internal static class EditStore
 
             var parts = snapshot.Timeline.Segments.Select(s =>
             {
-                if (s.SourceId != session.Id || s.EndFrame > state.OriginalFrameCount)
-                    throw new InvalidDataException("Invalid recording source.");
-                return new Part(s.StartFrame, s.FrameCount, s.Gain);
+                Guid? asset = s.SourceId == session.Id ? null : s.SourceId;
+                long limit = asset.HasValue ? AssetFrames(session, asset.Value, assets) : state.OriginalFrameCount;
+                if (s.EndFrame > limit) throw new InvalidDataException("Invalid audio range.");
+                return new Part(s.StartFrame, s.FrameCount, s.Gain, asset);
             }).ToArray();
 
             revisions.Add(new(ReferenceEquals(snapshot.Timeline, state.OriginalTimeline),
@@ -52,7 +55,7 @@ internal static class EditStore
         Add(entries.Count == 0 ? history.Current : entries[0].Before, "", default);
         foreach (var entry in entries) Add(entry.After, entry.Description, entry.CreatedAt);
 
-        var document = new Document(1, state.OriginalFrameCount, state.SampleRate, state.Channels,
+        var document = new Document(assets.Count == 0 ? 1 : 2, state.OriginalFrameCount, state.SampleRate, state.Channels,
             history.UndoCount, saved, revisions.ToArray());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document, Options);
         if (bytes.Length > Limit) throw new InvalidDataException("Editing history exceeds 16 MiB.");
@@ -87,9 +90,9 @@ internal static class EditStore
                 stream.ReadExactly(bytes);
                 var doc = JsonSerializer.Deserialize<Document>(bytes, Options)
                     ?? throw new InvalidDataException("Missing history.");
-                if (doc.Version != 1)
+                if (doc.Version is not (1 or 2))
                     throw new NotSupportedException("Unsupported Catbird history version.");
-                Restore(doc, state);
+                Restore(session, doc, state);
             }
             catch (FileNotFoundException) { continue; }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or
@@ -109,8 +112,31 @@ internal static class EditStore
         return null;
     }
 
-    private static void Restore(Document doc, SessionEditState state)
+    private static long AssetFrames(RecordingSession session, Guid id, Dictionary<Guid, long> cache)
     {
+        if (id == Guid.Empty || id == session.Id) throw new InvalidDataException("Invalid clip ID.");
+        if (cache.TryGetValue(id, out var count)) return count;
+        var info = new FileInfo(Path.Combine(session.SessionDirectory, ClipFiles.Name(id)));
+        int stride = session.Channels * sizeof(float);
+        if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+            info.Length == 0 || info.Length % stride != 0)
+            throw new IOException($"Missing or incomplete pasted audio file {info.Name}.");
+        return cache[id] = info.Length / stride;
+    }
+
+    internal static IEnumerable<string> ReferencedClips(string path)
+    {
+        using var file = File.OpenRead(path);
+        if (file.Length > Limit) throw new InvalidDataException("Oversized editing history.");
+        var doc = JsonSerializer.Deserialize<Document>(file, Options);
+        if (doc == null || doc.Version is not (1 or 2)) throw new InvalidDataException("Invalid editing data.");
+        return doc.States.SelectMany(r => r.Parts).Where(p => p.Asset.HasValue)
+            .Select(p => ClipFiles.Name(p.Asset.GetValueOrDefault())).Distinct().ToArray();
+    }
+
+    private static void Restore(RecordingSession session, Document doc, SessionEditState state)
+    {
+        var assets = new Dictionary<Guid, long>();
         if (doc.Frames != state.OriginalFrameCount || doc.Rate != state.SampleRate ||
             doc.Channels != state.Channels || doc.States.Length is < 1 or > 101 ||
             doc.Position < 0 || doc.Position >= doc.States.Length ||
@@ -129,9 +155,11 @@ internal static class EditStore
             var parts = r.Parts.Select(p =>
             {
                 if (p == null || p.Offset < 0 || p.Length <= 0 ||
-                    p.Offset > doc.Frames - p.Length || !double.IsFinite(p.Gain) || p.Gain < 0)
+                    (doc.Version == 1 && p.Asset.HasValue) || !double.IsFinite(p.Gain) || p.Gain < 0)
                     throw new InvalidDataException("Invalid audio range or gain.");
-                return new AudioSegment(state.SessionId, p.Offset, p.Length, p.Gain);
+                long limit = p.Asset is Guid id ? AssetFrames(session, id, assets) : doc.Frames;
+                if (p.Offset > limit - p.Length) throw new InvalidDataException("Audio range exceeds source.");
+                return new AudioSegment(p.Asset ?? state.SessionId, p.Offset, p.Length, p.Gain);
             }).ToArray();
 
             var timeline = new AudioTimeline(doc.Rate, doc.Channels, parts);

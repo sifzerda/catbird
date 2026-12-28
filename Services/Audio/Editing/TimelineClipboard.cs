@@ -1,3 +1,5 @@
+using System.IO;
+using Catbird.Models;
 using Catbird.Models.Editing;
 
 namespace Catbird.Services.Audio.Editing;
@@ -8,6 +10,46 @@ public sealed class TimelineClipboard
     private AudioTimeline? content;
     private AudioTimeline? original;
     private Guid owner;
+
+    public Guid SourceSessionId => owner;
+    public bool HasContent => content != null;
+
+    public async Task PasteFromAsync(RecordingSession source, RecordingSession destination,
+        SessionEditState state, AudioEditRange range, long cursor, CancellationToken token = default)
+    {
+        var clip = content ?? throw new InvalidOperationException("Copy audio first.");
+        if (source.Id != owner || destination.Id != state.SessionId || source.Id == destination.Id ||
+            source.IsRecording || destination.IsRecording || destination.RequiresRecovery ||
+            source.RequiresRecovery || source.Channels != clip.Channels ||
+            destination.Channels != state.Channels || destination.SampleRate != state.SampleRate ||
+            source.SampleRate != clip.SampleRate || source.BitsPerSample != 32 || destination.BitsPerSample != 32)
+            throw new InvalidOperationException("The source or destination session has changed.");
+        if (state.SampleRate != clip.SampleRate)
+            throw new InvalidOperationException($"Sample rates must match. The clip is {clip.SampleRate:N0} Hz and the destination is {state.SampleRate:N0} Hz.");
+
+        var before = state.Timeline;
+        var target = range.IsEmpty ? new AudioEditRange(cursor, cursor) : range;
+        Guid id = Guid.NewGuid();
+        var part = AudioTimeline.FromRecording(id, clip.TotalFrames, state.SampleRate, state.Channels);
+        var next = before.Replace(target, part);
+        var selected = new AudioEditRange(target.StartFrame, checked(target.StartFrame + clip.TotalFrames));
+        string output = Path.Combine(destination.SessionDirectory, ClipFiles.Name(id));
+        string sourcePath = source.AudioPath;
+        Guid sourceId = source.Id;
+        if (File.Exists(output)) throw new IOException("Clip file already exists.");
+        try
+        {
+            await Task.Run(() => ClipFiles.Render(clip, sourceId, sourcePath, output, state.Channels, token), token);
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(clip, content) || !ReferenceEquals(before, state.Timeline))
+                throw new InvalidOperationException("The clipboard or destination changed during paste.");
+            Commit(state, range, cursor, next, selected, target.StartFrame, "Paste from recording");
+        }
+        finally
+        {
+            if (ReferenceEquals(state.Timeline, before) && File.Exists(output)) File.Delete(output);
+        }
+    }
 
     public long FrameCount => content?.TotalFrames ?? 0;
 

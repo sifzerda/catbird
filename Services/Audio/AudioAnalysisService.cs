@@ -72,10 +72,7 @@ public sealed class AudioAnalysisService
 
             using var reader = new AudioTimelineReader(
                 timeline,
-                id => id == sourceId
-                    ? path
-                    : throw new InvalidDataException(
-                        "Unknown audio source."));
+                id => ClipFiles.Resolve(path, sourceId, id));
 
             return Analyse(reader, cancellationToken);
 

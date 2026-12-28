@@ -15,7 +15,7 @@ public partial class MainViewModel
         ActiveEditState?.HasAudio == true && HasSelection && !GetEditingSelection().IsEmpty;
 
     private bool CanPasteAudio() => CanUseEditHistory() && ActiveEditState is { } state &&
-        (HasAudio || !state.HasAudio) && audioClipboard.CanPaste(state);
+        (HasAudio || !state.HasAudio) && audioClipboard.HasContent;
 
     [RelayCommand(CanExecute = nameof(CanEditSelection))]
     private void CopyAudio() => RunClipboardEdit("Copy");
@@ -27,7 +27,39 @@ public partial class MainViewModel
     private void DeleteAudio() => RunClipboardEdit("Delete");
 
     [RelayCommand(CanExecute = nameof(CanPasteAudio))]
-    private void PasteAudio() => RunClipboardEdit("Paste");
+    private async Task PasteAudioAsync()
+    {
+        if (Keyboard.FocusedElement is TextBoxBase or PasswordBox || !CanPasteAudio()) return;
+        var state = ActiveEditState;
+        var destination = ActiveSession;
+        if (state == null || destination == null) return;
+        if (audioClipboard.CanPaste(state)) { RunClipboardEdit("Paste"); return; }
+        var source = Sessions.Concat(ClosedSessions).FirstOrDefault(s => s.Id == audioClipboard.SourceSessionId);
+        if (source == null) { StatusMessage = "Copy audio again before pasting."; return; }
+        var range = GetEditingSelection();
+        long cursor = GetEditingCursorFrame();
+        try
+        {
+            IsProjectBusy = true;
+            StatusMessage = "Copying audio to this recording...";
+            await audioClipboard.PasteFromAsync(source, destination, state, range, cursor);
+            if (ActiveSession == destination && ActiveEditState == state)
+            {
+                RestoreEditSnapshot(state);
+                SaveWorkspaceState();
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Paste failed";
+            MessageBox.Show(ex.Message, "Catbird - Paste", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            IsProjectBusy = false;
+            RefreshClipboardCommands();
+        }
+    }
 
     private void RunClipboardEdit(string operation)
     {
@@ -42,7 +74,7 @@ public partial class MainViewModel
             {
                 case "Copy":
                     audioClipboard.Copy(state, range);
-                    StatusMessage = $"Copied {audioClipboard.FrameCount:N0} frames within this recording";
+                    StatusMessage = $"Copied {audioClipboard.FrameCount:N0} frames to the Catbird clipboard";
                     return;
                 case "Cut":
                 case "Delete":

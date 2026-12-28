@@ -1,4 +1,5 @@
 using System.IO;
+using Catbird.Services.Audio.Editing;
 using System.IO.Compression;
 using System.Text.Json;
 using Catbird.Models;
@@ -28,6 +29,9 @@ public sealed class ProjectFileService
             throw new InvalidOperationException("The recording contains no audio.");
 
         var project = CatbirdProject.FromSession(session);
+        string[] clips = File.Exists(session.EditsPath)
+            ? EditStore.ReferencedClips(session.EditsPath).ToArray() : Array.Empty<string>();
+        if (clips.Length > 0) project.Version = 2;
 
         long expectedBytes = ValidateProject(project);
 
@@ -94,6 +98,8 @@ public sealed class ProjectFileService
                             session.EditsPath,
                             "edits.json",
                             cancellationToken);
+                        foreach (string name in clips)
+                            await AddFileAsync(archive, Path.Combine(session.SessionDirectory, name), name, cancellationToken);
                     }
                 }
 
@@ -172,6 +178,8 @@ public sealed class ProjectFileService
             throw new InvalidDataException("Project audio length is invalid.");
 
         var editsEntry = archive.GetEntry("edits.json");
+        if (project.Version == 2 && editsEntry == null)
+            throw new InvalidDataException("Project is missing the timeline for its pasted clips.");
 
         if (editsEntry != null && editsEntry.Length > 64L * 1024 * 1024)
             throw new InvalidDataException("Editing history is too large.");
@@ -227,6 +235,18 @@ public sealed class ProjectFileService
                     session.EditsPath,
                     editsEntry.Length,
                     cancellationToken);
+
+                var clipNames = EditStore.ReferencedClips(session.EditsPath).ToArray();
+                if ((project.Version == 2) != (clipNames.Length > 0))
+                    throw new InvalidDataException("Project version does not match the pasted audio.");
+                foreach (string name in clipNames)
+                {
+                    var entry = archive.GetEntry(name) ?? throw new InvalidDataException("Missing pasted audio.");
+                    if (entry.Length <= 0 || entry.Length % (session.Channels * sizeof(float)) != 0 ||
+                        entry.CompressedLength != entry.Length)
+                        throw new InvalidDataException("Invalid pasted audio entry.");
+                    await ExtractFileAsync(entry, Path.Combine(directory, name), entry.Length, cancellationToken);
+                }
 
                 // Validate and rebind the archive history before publishing this session.
                 var restored = new Catbird.Services.Audio.Editing.SessionEditManager().GetOrCreate(session);
@@ -298,7 +318,7 @@ public sealed class ProjectFileService
         if (project.Application != "Catbird")
             throw new InvalidDataException("This is not a valid Catbird project.");
 
-        if (project.Version != 1)
+        if (project.Version is not (1 or 2))
             throw new InvalidDataException("Unsupported project version.");
 
         if (string.IsNullOrWhiteSpace(project.Name))

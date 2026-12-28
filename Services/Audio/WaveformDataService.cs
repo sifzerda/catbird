@@ -122,10 +122,7 @@ public sealed class WaveformDataService
 
             using var reader = new AudioTimelineReader(
                 timeline,
-                id => id == sourceId
-                    ? audioPath
-                    : throw new InvalidDataException(
-                        "Unknown audio source."));
+                id => ClipFiles.Resolve(audioPath, sourceId, id));
 
             return GenerateTimelineWaveform(reader, cancellationToken);
 
