@@ -14,19 +14,15 @@ public partial class MainViewModel
             return;
 
         editingInitialised = true;
-
         PropertyChanged += Editing_PropertyChanged;
-
         AudioChanged += Editing_AudioChanged;
-
+        sessionManager.SessionDiscarded += Editing_SessionDiscarded;
         InitialiseSessionEditing();
     }
 
     // React to recording and session changes
 
-    private void Editing_PropertyChanged(
-        object? sender,
-        PropertyChangedEventArgs e)
+    private void Editing_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)
         {
@@ -50,13 +46,18 @@ public partial class MainViewModel
                 else
                     InitialiseSessionEditing();
 
+                RefreshEditHistoryCommands();
+
                 break;
 
             case nameof(IsPlaying):
+            case nameof(IsPaused):
             case nameof(IsGeneratingTestAudio):
             case nameof(IsProjectBusy):
 
                 OnPropertyChanged(nameof(CanEditAudio));
+
+                RefreshEditHistoryCommands();
 
                 break;
         }
@@ -70,6 +71,16 @@ public partial class MainViewModel
             InitialiseSessionEditing();
     }
 
+    // Permanently release editing history for discarded recordings
+
+    private void Editing_SessionDiscarded(Guid sessionId)
+    {
+        if (ActiveEditState?.SessionId == sessionId)
+            DetachSessionEditing();
+
+        editManager.Remove(sessionId);
+    }
+
     // Release editing event subscriptions
 
     public void DisposeEditing()
@@ -78,11 +89,10 @@ public partial class MainViewModel
             return;
 
         PropertyChanged -= Editing_PropertyChanged;
-
         AudioChanged -= Editing_AudioChanged;
-
+        sessionManager.SessionDiscarded -= Editing_SessionDiscarded;
+        sessionManager.SessionDiscarded -= Editing_SessionDiscarded;
         DetachSessionEditing();
-
         editingInitialised = false;
     }
 }

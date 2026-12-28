@@ -13,6 +13,9 @@ public partial class SessionManager : ObservableObject
 
     public List<RecoveryResult> RecoveryResults { get; } = new();
 
+    // Notify dependent services when a recording is permanently removed
+    public event Action<Guid>? SessionDiscarded;
+
     public ObservableCollection<RecordingSession> Sessions { get; } = new();
 
     public ObservableCollection<RecordingSession> ClosedSessions { get; } = new();
@@ -330,6 +333,7 @@ public partial class SessionManager : ObservableObject
         Sessions.Remove(session);
 
         ClosedSessions.Remove(session);
+        SessionDiscarded?.Invoke(session.Id);
 
         if (wasActive)
         {

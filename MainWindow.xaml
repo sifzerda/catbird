@@ -55,6 +55,14 @@
 
         <KeyBinding Key="Escape" Command="{Binding ClearSelectionCommand}"/>
 
+        <!-- Editing history -->
+
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoEditCommand}"/>
+
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoEditCommand}"/>
+
+        <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding RedoEditCommand}"/>
+
         <!-- Playback controls -->
 
         <KeyBinding Key="Space" Command="{Binding TogglePlaybackCommand}"/>

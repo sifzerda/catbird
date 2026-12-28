@@ -668,11 +668,9 @@ internal static partial class Program
     private static void TestLoopPlayback()
     {
         var session = CreatePlaybackTestSession();
-
         using var provider = new SessionWaveProvider(session);
 
         provider.SetPlaybackRange(1, 3);
-
         provider.LoopEnabled = true;
 
         byte[] buffer = new byte[32];
@@ -683,10 +681,7 @@ internal static partial class Program
 
         for (int i = 0; i < 8; i++)
         {
-            float expected = i % 2 == 0
-                ? 0.2f
-                : 0.3f;
-
+            float expected = i % 2 == 0 ? 0.2f : 0.3f;
             float actual = BitConverter.ToSingle(buffer, i * 4);
 
             Check(actual == expected, $"Incorrect loop sample at index {i}.");

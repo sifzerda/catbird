@@ -107,13 +107,29 @@
 
                 <MenuItem Header="_Edit">
 
-                    <MenuItem Header="Undo"
-                              InputGestureText="Ctrl+Z"
-                              IsEnabled="False"/>
+                    <!-- Undo -->
 
-                    <MenuItem Header="Redo"
-                              InputGestureText="Ctrl+Y"
-                              IsEnabled="False"/>
+                    <MenuItem Header="{Binding UndoMenuText}"
+          Command="{Binding UndoEditCommand}"
+          InputGestureText="Ctrl+Z">
+
+                        <MenuItem.Icon>
+                            <md:PackIcon Kind="Undo"/>
+                        </MenuItem.Icon>
+
+                    </MenuItem>
+
+                    <!-- Redo -->
+
+                    <MenuItem Header="{Binding RedoMenuText}"
+          Command="{Binding RedoEditCommand}"
+          InputGestureText="Ctrl+Y">
+
+                        <MenuItem.Icon>
+                            <md:PackIcon Kind="Redo"/>
+                        </MenuItem.Icon>
+
+                    </MenuItem>
 
                     <Separator/>
 

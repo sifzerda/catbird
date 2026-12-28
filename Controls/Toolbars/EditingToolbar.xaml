@@ -73,16 +73,16 @@
                 <!-- History -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Undo (Ctrl+Z)"
-                        IsEnabled="False">
+        Command="{Binding UndoEditCommand}"
+        ToolTip="{Binding UndoToolTip}">
 
                     <md:PackIcon Kind="Undo"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Redo (Ctrl+Y)"
-                        IsEnabled="False">
+        Command="{Binding RedoEditCommand}"
+        ToolTip="{Binding RedoToolTip}">
 
                     <md:PackIcon Kind="Redo"/>
 

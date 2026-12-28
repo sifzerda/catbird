@@ -21,6 +21,16 @@ internal static partial class Program
         Run("Session editing time conversion", TestSessionEditingTime);
         Run("Session editing saved revision", TestSessionSavedRevision);
         Run("Session editing history retention", TestSessionHistoryRetention);
+
+        Run("Undo operation descriptions", TestUndoDescriptions);
+
+        Run("Redo operation descriptions", TestRedoDescriptions);
+
+        Run("Undo restores selection", TestUndoSelection);
+
+        Run("Undo after complete deletion", TestUndoCompleteDeletion);
+
+        Run("Editing history notifications", TestHistoryNotifications);
     }
 
     private static AudioTimeline CreateTestTimeline()
@@ -156,5 +166,144 @@ internal static partial class Program
 
         Check(selection.Duration == TimeSpan.FromHours(1), "Incorrect extracted selection duration.");
         Check(selection.SegmentCount == 1, "Unnecessary segments created.");
+    }
+
+    // Verify undo descriptions
+
+    private static void TestUndoDescriptions()
+    {
+        var timeline = CreateTestTimeline();
+
+        var history = new AudioEditHistory(
+            AudioEditSnapshot.Create(timeline));
+
+        Check(history.UndoDescription == null,
+            "An empty history should not have an undo description.");
+
+        history.Execute(
+            "Amplify +6 dB",
+            AudioEditSnapshot.Create(timeline));
+
+        Check(history.UndoDescription == "Amplify +6 dB",
+            "Incorrect undo description.");
+
+        history.Undo();
+
+        Check(history.UndoDescription == null,
+            "Undo description was not cleared.");
+    }
+
+    // Verify redo descriptions
+
+    private static void TestRedoDescriptions()
+    {
+        var timeline = CreateTestTimeline();
+
+        var history = new AudioEditHistory(
+            AudioEditSnapshot.Create(timeline));
+
+        history.Execute(
+            "Normalise",
+            AudioEditSnapshot.Create(timeline));
+
+        history.Undo();
+
+        Check(history.RedoDescription == "Normalise",
+            "Incorrect redo description.");
+
+        history.Redo();
+
+        Check(history.RedoDescription == null,
+            "Redo description was not cleared.");
+    }
+
+    // Verify that undo restores selection and cursor
+
+    private static void TestUndoSelection()
+    {
+        var timeline = CreateTestTimeline();
+
+        var original = new AudioEditSnapshot(
+            timeline,
+            new AudioEditRange(48000, 96000),
+            48000);
+
+        var history = new AudioEditHistory(original);
+
+        var next = new AudioEditSnapshot(
+            timeline,
+            new AudioEditRange(0, 24000),
+            0);
+
+        history.Execute("Edit selection", next);
+
+        history.Undo();
+
+        Check(history.Current.Selection.StartFrame == 48000,
+            "Selection start was not restored.");
+
+        Check(history.Current.Selection.EndFrame == 96000,
+            "Selection end was not restored.");
+
+        Check(history.Current.CursorFrame == 48000,
+            "Cursor position was not restored.");
+    }
+
+    // Ensure a completely deleted recording can be restored
+
+    private static void TestUndoCompleteDeletion()
+    {
+        var timeline = CreateTestTimeline();
+
+        var history = new AudioEditHistory(
+            AudioEditSnapshot.Create(timeline));
+
+        var empty = AudioTimeline.Empty(
+            timeline.SampleRate, timeline.Channels);
+
+        history.Execute(
+            "Delete all",
+            AudioEditSnapshot.Create(empty));
+
+        Check(history.Current.Timeline.IsEmpty,
+            "Recording should be empty.");
+
+        Check(history.CanUndo,
+            "Empty timeline should still support undo.");
+
+        history.Undo();
+
+        Check(history.Current.Timeline.TotalFrames == 480000,
+            "Undo failed to restore deleted recording.");
+
+        history.Redo();
+
+        Check(history.Current.Timeline.IsEmpty,
+            "Redo failed to delete the recording again.");
+    }
+
+    // Verify history change notifications
+
+    private static void TestHistoryNotifications()
+    {
+        var timeline = CreateTestTimeline();
+
+        var history = new AudioEditHistory(AudioEditSnapshot.Create(timeline));
+
+        int notifications = 0;
+
+        history.Changed += (_, _) => notifications++;
+
+        history.Execute("Test edit", AudioEditSnapshot.Create(timeline));
+
+        history.Undo();
+
+        history.Redo();
+
+        history.MarkSaved();
+
+        history.ClearHistory();
+
+        Check(notifications == 5, "Incorrect number of editing history notifications.");
     }
 }
