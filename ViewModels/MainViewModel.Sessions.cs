@@ -26,18 +26,15 @@ public partial class MainViewModel
     public MainViewModel()
     {
         sessionStorage = new SessionStorageService();
-
         sessionManager = new SessionManager(sessionStorage);
-
         sessionManager.PropertyChanged += SessionManager_PropertyChanged;
-
         sessionManager.Initialise();
 
         LoadSettings();
 
         InitialiseAudioDevices();
-
         InitialiseDeviceMonitoring();
+        InitialisePlayback();
 
     }
 

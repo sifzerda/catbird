@@ -77,6 +77,7 @@ public partial class MainViewModel
 
             StopCommand.NotifyCanExecuteChanged();
             PauseRecordingCommand.NotifyCanExecuteChanged();
+            RefreshTransportCommands();
 
             SaveWorkspaceState();
 
@@ -240,7 +241,7 @@ public partial class MainViewModel
 
             StopCommand.NotifyCanExecuteChanged();
             PauseRecordingCommand.NotifyCanExecuteChanged();
-
+            RefreshTransportCommands();
             HandleRecordingInterruption(session, ex);
         }
 
@@ -324,5 +325,6 @@ public partial class MainViewModel
 
         StopCommand.NotifyCanExecuteChanged();
         PauseRecordingCommand.NotifyCanExecuteChanged();
+        RefreshTransportCommands();
     }
 }

@@ -36,4 +36,13 @@
 		<PackageReference Include="SkiaSharp.Views.WPF" Version="4.159.0" />
 	</ItemGroup>
 
+    <!-- Exclude automated testing projects -->
+    <ItemGroup>
+        <Compile Remove="__tests__\**\*.cs" />
+        <EmbeddedResource Remove="__tests__\**\*" />
+        <None Remove="__tests__\**\*" />
+        <Page Remove="__tests__\**\*.xaml" />
+        <Content Remove="__tests__\**\*" />
+    </ItemGroup>
+
 </Project>

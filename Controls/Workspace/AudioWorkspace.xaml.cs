@@ -99,8 +99,7 @@ public partial class AudioWorkspace : UserControl
         }
     }
 
-    private async void ViewModel_AudioChanged(
-        object? sender, EventArgs e)
+    private async void ViewModel_AudioChanged(object? sender, EventArgs e)
     {
         await LoadActiveSessionAsync();
     }
@@ -342,6 +341,12 @@ public partial class AudioWorkspace : UserControl
 
     private void WaveformCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (viewModel?.IsPlaying == true ||
+            viewModel?.IsRecording == true)
+        {
+            return;
+        }
+
         if (audio == null || viewModel == null)
             return;
 

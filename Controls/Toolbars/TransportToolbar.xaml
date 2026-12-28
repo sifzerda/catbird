@@ -27,8 +27,9 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                 <!-- Skip to beginning -->
 
                 <Button Style="{StaticResource TransportButton}"
-                        ToolTip="Skip to beginning"
-                        Margin="0,0,6,0">
+        Command="{Binding SkipToBeginningCommand}"
+        ToolTip="Skip to Beginning (Home)"
+        Margin="0,0,6,0">
 
                     <md:PackIcon Kind="SkipPrevious"
                                  Width="22"
@@ -39,9 +40,10 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                 <!-- Play -->
 
                 <Button Style="{StaticResource TransportButton}"
-                        Foreground="{StaticResource PlayingBrush}"
-                        ToolTip="Play (Space)"
-                        Margin="0,0,6,0">
+        Command="{Binding PlayAudioCommand}"
+        Foreground="{StaticResource PlayingBrush}"
+        ToolTip="Play (Space)"
+        Margin="0,0,6,0">
 
                     <md:PackIcon Kind="Play"
                                  Width="28"
@@ -53,7 +55,7 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
 
                 <!-- Pause and resume -->
 
-                <Button Command="{Binding PauseRecordingCommand}"
+                <Button Command="{Binding TransportPauseCommand}"
         Margin="0,0,6,0">
 
                     <Button.Style>
@@ -62,7 +64,7 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                BasedOn="{StaticResource TransportButton}">
 
                             <Setter Property="ToolTip"
-                    Value="Pause Recording (P)"/>
+                    Value="Pause (P)"/>
 
                             <Style.Triggers>
 
@@ -76,7 +78,7 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                             Value="#3D3420"/>
 
                                     <Setter Property="ToolTip"
-                            Value="Resume Recording (P)"/>
+                            Value="Resume (P)"/>
 
                                 </DataTrigger>
 
@@ -119,7 +121,7 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                 <!-- Stop -->
 
                 <Button Style="{StaticResource TransportButton}"
-        Command="{Binding StopCommand}"
+        Command="{Binding TransportStopCommand}"
         ToolTip="Stop"
         Margin="0,0,6,0">
 
@@ -132,7 +134,8 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                 <!-- Skip to end -->
 
                 <Button Style="{StaticResource TransportButton}"
-                        ToolTip="Skip to end">
+        Command="{Binding SkipToEndCommand}"
+        ToolTip="Skip to End (End)">
 
                     <md:PackIcon Kind="SkipNext"
                                  Width="22"
@@ -182,6 +185,14 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
                BasedOn="{StaticResource TimestampText}">
 
                             <Style.Triggers>
+
+                                <DataTrigger Binding="{Binding IsPlaying}"
+             Value="True">
+
+                                    <Setter Property="Foreground"
+            Value="{StaticResource PlayingBrush}"/>
+
+                                </DataTrigger>
 
                                 <DataTrigger Binding="{Binding IsRecording}"
                              Value="True">

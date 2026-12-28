@@ -61,11 +61,8 @@ public partial class MainWindow : Window
         {
             var results = viewModel.RecoveryResults;
 
-            int recovered = results.Count(
-                result => result.Recovered && !result.RequiresAttention);
-
-            int attention = results.Count(
-                result => result.RequiresAttention);
+            int recovered = results.Count(result => result.Recovered && !result.RequiresAttention);
+            int attention = results.Count(result => result.RequiresAttention);
 
             var details = results.Take(10).Select(result =>
             {
@@ -160,6 +157,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        viewModel.DisposePlayback();
         viewModel.DisposeDeviceMonitoring();
 
         try

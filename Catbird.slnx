@@ -1,3 +1,6 @@
 <Solution>
+  <Folder Name="/__tests__/">
+    <Project Path="__tests__/Catbird.StressTests/Catbird.StressTests.csproj" />
+  </Folder>
   <Project Path="Catbird.csproj" />
 </Solution>
