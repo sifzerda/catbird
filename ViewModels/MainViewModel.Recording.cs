@@ -83,9 +83,9 @@ public partial class MainViewModel
 
             // Create an independent recording session
 
+            var recordingName = NextRecordingName();
             session = sessionManager.CreateSession();
-
-            session.Name = $"Recording {DateTime.Now:yyyy-MM-dd HH-mm-ss}";
+            session.Name = recordingName;
 
             session.SampleRate = format.SampleRate;
             session.Channels = format.Channels;

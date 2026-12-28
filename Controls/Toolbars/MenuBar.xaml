@@ -208,6 +208,9 @@
           Command="{Binding RefreshDevicesCommand}"
           IsEnabled="{Binding CanChangeDevices}"/>
 
+                    <MenuItem Header="Recording Names..."
+                              Command="{Binding ConfigureRecordingNamesCommand}"/>
+
                     <MenuItem Header="Reset Audio Preferences..."
           Command="{Binding ResetAudioPreferencesCommand}"
           IsEnabled="{Binding CanChangeDevices}"/>
