@@ -19,7 +19,13 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
     private long endFrame;
 
     private long positionFrames;
+    private int loopEnabled;
 
+    private long completedLoops;
+
+    private long suppliedFrames;
+
+    private long playbackOriginFrame;
     private float volume = 1.0f;
 
     private bool disposed;
@@ -28,6 +34,28 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
     public long TotalFrames => totalFrames;
 
+    // Enable continuous playback
+
+    public bool LoopEnabled
+    {
+        get => Volatile.Read(ref loopEnabled) != 0;
+
+        set => Interlocked.Exchange(
+            ref loopEnabled, value ? 1 : 0);
+    }
+
+    // Completed source loop iterations
+
+    public long CompletedLoops =>
+        Interlocked.Read(ref completedLoops);
+
+    // Total frames supplied since the most recent seek
+
+    public long SuppliedFrames =>
+        Interlocked.Read(ref suppliedFrames);
+
+    public long PlaybackOriginFrame =>
+        Interlocked.Read(ref playbackOriginFrame);
     public long StartFrame => startFrame;
 
     public long EndFrame => endFrame;
@@ -135,38 +163,81 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
     // Supply audio to the playback device
 
+    // Stream audio and optionally wrap around playback boundaries
+
+    // Stream audio and optionally wrap around playback boundaries
+
     public int Read(Span<byte> buffer)
     {
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
 
-            long currentFrame = stream.Position / bytesPerFrame;
-
-            long remainingFrames = endFrame - currentFrame;
-
-            if (remainingFrames <= 0)
-                return 0;
-
             int requestedFrames = buffer.Length / bytesPerFrame;
 
-            int framesToRead = (int)Math.Min(
-                remainingFrames, requestedFrames);
-
-            int bytesToRead = framesToRead * bytesPerFrame;
-
-            if (bytesToRead == 0)
+            if (requestedFrames <= 0)
                 return 0;
 
-            Span<byte> audio = buffer[..bytesToRead];
+            int requestedBytes = requestedFrames * bytesPerFrame;
 
-            stream.ReadExactly(audio);
+            int totalBytesRead = 0;
 
-            ApplyVolume(audio);
+            while (totalBytesRead < requestedBytes)
+            {
+                long currentFrame = stream.Position / bytesPerFrame;
 
-            Interlocked.Exchange(ref positionFrames, currentFrame + framesToRead);
+                long remainingFrames = endFrame - currentFrame;
 
-            return bytesToRead;
+                // End of playback range
+
+                if (remainingFrames <= 0)
+                {
+                    if (!LoopEnabled || endFrame <= startFrame)
+                        break;
+
+                    stream.Position = checked(
+                        startFrame * bytesPerFrame);
+
+                    currentFrame = startFrame;
+
+                    remainingFrames = endFrame - startFrame;
+
+                    Interlocked.Increment(ref completedLoops);
+                }
+
+                int availableFrames =
+                    (requestedBytes - totalBytesRead) / bytesPerFrame;
+
+                int framesToRead = (int)Math.Min(
+                    remainingFrames, availableFrames);
+
+                if (framesToRead <= 0)
+                    break;
+
+                int bytesToRead = framesToRead * bytesPerFrame;
+
+                Span<byte> destination = buffer.Slice(
+                    totalBytesRead, bytesToRead);
+
+                stream.ReadExactly(destination);
+
+                totalBytesRead += bytesToRead;
+            }
+
+            if (totalBytesRead == 0)
+                return 0;
+
+            ApplyVolume(buffer[..totalBytesRead]);
+
+            Interlocked.Exchange(
+                ref positionFrames,
+                stream.Position / bytesPerFrame);
+
+            Interlocked.Add(
+                ref suppliedFrames,
+                totalBytesRead / bytesPerFrame);
+
+            return totalBytesRead;
         }
     }
 
@@ -192,6 +263,19 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
             samples[i] *= gain;
     }
 
+    // Reset playback counters after repositioning
+
+    private void ResetPlaybackCounters(long frame)
+    {
+        Interlocked.Exchange(ref positionFrames, frame);
+
+        Interlocked.Exchange(ref playbackOriginFrame, frame);
+
+        Interlocked.Exchange(ref suppliedFrames, 0);
+
+        Interlocked.Exchange(ref completedLoops, 0);
+    }
+
     // Seek to a specific recording frame
 
     public void Seek(long frame)
@@ -199,9 +283,12 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
         lock (sync)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
+
             frame = Math.Clamp(frame, startFrame, endFrame);
+
             stream.Position = checked(frame * bytesPerFrame);
-            Interlocked.Exchange(ref positionFrames, frame);
+
+            ResetPlaybackCounters(frame);
         }
     }
 
@@ -234,7 +321,7 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
             endFrame = end;
 
             stream.Position = checked(startFrame * bytesPerFrame);
-            Interlocked.Exchange(ref positionFrames, startFrame);
+            ResetPlaybackCounters(startFrame);
         }
     }
 
@@ -261,7 +348,7 @@ public sealed class SessionWaveProvider : IWaveProvider, IDisposable
 
             stream.Position = checked(startFrame * bytesPerFrame);
 
-            Interlocked.Exchange(ref positionFrames, startFrame);
+            ResetPlaybackCounters(startFrame);
         }
     }
 

@@ -17,6 +17,8 @@ public sealed class WasapiPlaybackService : IDisposable
 
     private float volume = 1.0f;
 
+    private bool loopEnabled;
+
     private bool disposed;
 
     public AudioPlaybackState State { get; private set; }
@@ -35,17 +37,14 @@ public sealed class WasapiPlaybackService : IDisposable
 
     public TimeSpan SourcePosition => provider?.Position ?? TimeSpan.Zero;
 
-    // Minimum position for the current playback operation
-
-    private TimeSpan playbackStartPosition;
-
     private TimeSpan pausedPosition;
 
     // Estimated audio waiting in the playback device
 
     public TimeSpan PlaybackLatency => player?.CurrentLatency ?? TimeSpan.Zero;
 
-    // Estimated position currently being heard
+
+    // Estimate the audible position, including loop boundaries
 
     public TimeSpan PlaybackPosition
     {
@@ -60,20 +59,63 @@ public sealed class WasapiPlaybackService : IDisposable
             if (State != AudioPlaybackState.Playing)
                 return provider.Position;
 
-            TimeSpan position = provider.Position - PlaybackLatency;
+            long start = provider.StartFrame;
+            long end = provider.EndFrame;
 
-            if (position < playbackStartPosition)
-                return playbackStartPosition;
+            long rangeLength = end - start;
 
-            if (position > provider.RangeEnd)
-                return provider.RangeEnd;
+            if (rangeLength <= 0)
+                return provider.RangeStart;
 
-            return position;
+            long latencyFrames = (long)Math.Round(
+                PlaybackLatency.TotalSeconds * provider.SampleRate);
+
+            long audibleFrames = Math.Max(
+                0, provider.SuppliedFrames - latencyFrames);
+
+            long position =
+                provider.PlaybackOriginFrame + audibleFrames;
+
+            if (position >= end)
+            {
+                if (LoopEnabled ||
+                    (provider.CompletedLoops > 0 &&
+                     position < end + provider.CompletedLoops * rangeLength))
+                {
+                    position = start +
+                        ((position - start) % rangeLength);
+                }
+                else
+                {
+                    position = end;
+                }
+            }
+
+            position = Math.Clamp(position, start, end);
+
+            return TimeSpan.FromSeconds(
+                (double)position / provider.SampleRate);
         }
     }
 
-    public bool IsLoaded =>
-        provider != null && player != null;
+    public bool IsLoaded => provider != null && player != null;
+
+    // Enable or disable looping during playback
+
+    public bool LoopEnabled
+    {
+        get => loopEnabled;
+
+        set
+        {
+            loopEnabled = value;
+
+            if (provider != null)
+                provider.LoopEnabled = value;
+        }
+    }
+
+    public long CompletedLoops => provider?.CompletedLoops ?? 0;
 
     // Playback volume
 
@@ -123,7 +165,8 @@ public sealed class WasapiPlaybackService : IDisposable
 
             provider = new SessionWaveProvider(session)
             {
-                Volume = volume
+                Volume = volume,
+                LoopEnabled = loopEnabled
             };
 
             player = new WasapiPlayerBuilder()
@@ -168,9 +211,7 @@ public sealed class WasapiPlaybackService : IDisposable
 
         if (previousState == AudioPlaybackState.Stopped)
         {
-            playbackStartPosition = provider.Position;
-
-            pausedPosition = playbackStartPosition;
+            pausedPosition = provider.Position;
         }
 
         State = AudioPlaybackState.Playing;
@@ -257,9 +298,7 @@ public sealed class WasapiPlaybackService : IDisposable
 
         provider.SetPlaybackRange(startFrame, endFrame);
 
-        playbackStartPosition = provider.RangeStart;
-
-        pausedPosition = playbackStartPosition;
+        pausedPosition = provider.RangeStart;
     }
 
     // Restore playback of the complete recording
@@ -273,8 +312,6 @@ public sealed class WasapiPlaybackService : IDisposable
                 "Stop playback before clearing the playback range.");
 
         provider?.ClearPlaybackRange();
-
-        playbackStartPosition = TimeSpan.Zero;
 
         pausedPosition = TimeSpan.Zero;
     }
@@ -350,7 +387,6 @@ public sealed class WasapiPlaybackService : IDisposable
         endpoint?.Dispose();
         endpoint = null;
 
-        playbackStartPosition = TimeSpan.Zero;
         pausedPosition = TimeSpan.Zero;
 
         State = AudioPlaybackState.Stopped;

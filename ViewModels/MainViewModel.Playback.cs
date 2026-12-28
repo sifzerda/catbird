@@ -65,6 +65,8 @@ public partial class MainViewModel
         SkipToBeginningCommand.NotifyCanExecuteChanged();
 
         SkipToEndCommand.NotifyCanExecuteChanged();
+
+        ToggleLoopCommand.NotifyCanExecuteChanged();
     }
 
     // Determine whether playback can begin
@@ -156,7 +158,7 @@ public partial class MainViewModel
                 PlaybackService_PlaybackStopped;
 
             playbackService.Volume = (float)Volume;
-
+            playbackService.LoopEnabled = IsLoopEnabled;
             playbackService.Load(session, device);
 
             // Configure selection or complete recording playback
@@ -177,9 +179,13 @@ public partial class MainViewModel
 
             FollowPlaybackCursor();
 
-            StatusMessage = IsSelectionPlayback
-                ? $"Playing selection • {session.Name}"
-                : $"Playing • {session.Name}";
+            StatusMessage = (IsLoopEnabled, IsSelectionPlayback) switch
+            {
+                (true, true) => $"Looping selection • {session.Name}",
+                (true, false) => $"Looping recording • {session.Name}",
+                (false, true) => $"Playing selection • {session.Name}",
+                _ => $"Playing • {session.Name}"
+            };
         }
         catch (Exception ex)
         {

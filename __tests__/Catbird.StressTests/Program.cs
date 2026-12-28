@@ -4,6 +4,7 @@ using Catbird.Models;
 using Catbird.Services;
 using Catbird.Services.Audio;
 using Catbird.Services.Audio.Recording;
+using Catbird.Services.Audio.Playback;
 
 namespace Catbird.StressTests;
 
@@ -51,6 +52,12 @@ internal static class Program
 
             Run("Recording queue overflow", TestQueueOverflow);
             Run("Two-hour waveform simulation", TestTwoHourWaveform);
+
+            Run("Playback range boundaries", TestPlaybackRange);
+
+            Run("Continuous loop playback", TestLoopPlayback);
+
+            Run("Loop playback disabled", TestLoopDisabled);
 
             if (extended)
             {
@@ -600,6 +607,125 @@ internal static class Program
 
         Console.WriteLine($"       Recording size: {required / 1073741824.0:F2} GiB");
         Console.WriteLine($"       Processing time: {timer.Elapsed.TotalSeconds:F2} seconds");
+    }
+
+    // Create a small isolated playback test recording
+
+    private static RecordingSession CreatePlaybackTestSession()
+    {
+        var metadata = new RecordingSessionMetadata
+        {
+            Name = "Playback Test",
+            SampleRate = 48000,
+            Channels = 1,
+            BitsPerSample = 32,
+            FrameCount = 4
+        };
+
+        string directory = Path.Combine(
+            TestDirectory, metadata.Id.ToString("N"));
+
+        Directory.CreateDirectory(directory);
+
+        var session = new RecordingSession(metadata, directory);
+
+        var format = new AudioFormat(48000, 1);
+
+        using var writer = new AudioFileWriter(
+            session.AudioPath, format);
+
+        float[] samples = [0.1f, 0.2f, 0.3f, 0.4f];
+
+        writer.Write(samples);
+
+        return session;
+    }
+
+    // Verify playback selection boundaries
+
+    private static void TestPlaybackRange()
+    {
+        var session = CreatePlaybackTestSession();
+
+        using var provider = new SessionWaveProvider(session);
+
+        provider.SetPlaybackRange(1, 3);
+
+        byte[] buffer = new byte[32];
+
+        int bytes = provider.Read(buffer);
+
+        Check(bytes == 8,
+            "Selection should contain two floating-point samples.");
+
+        Check(BitConverter.ToSingle(buffer, 0) == 0.2f,
+            "Incorrect selection start.");
+
+        Check(BitConverter.ToSingle(buffer, 4) == 0.3f,
+            "Incorrect selection end.");
+
+        Check(provider.Read(buffer) == 0,
+            "Playback continued beyond the selected range.");
+    }
+
+    // Verify seamless buffer wrapping
+
+    private static void TestLoopPlayback()
+    {
+        var session = CreatePlaybackTestSession();
+
+        using var provider = new SessionWaveProvider(session);
+
+        provider.SetPlaybackRange(1, 3);
+
+        provider.LoopEnabled = true;
+
+        byte[] buffer = new byte[32];
+
+        int bytes = provider.Read(buffer);
+
+        Check(bytes == 32,
+            "Looping did not fill the playback buffer.");
+
+        for (int i = 0; i < 8; i++)
+        {
+            float expected = i % 2 == 0
+                ? 0.2f
+                : 0.3f;
+
+            float actual = BitConverter.ToSingle(buffer, i * 4);
+
+            Check(actual == expected,
+                $"Incorrect loop sample at index {i}.");
+        }
+
+        Check(provider.CompletedLoops == 3,
+            "Incorrect completed loop count.");
+
+        Check(provider.SuppliedFrames == 8,
+            "Incorrect supplied frame count.");
+    }
+
+    // Verify disabling loop playback
+
+    private static void TestLoopDisabled()
+    {
+        var session = CreatePlaybackTestSession();
+
+        using var provider = new SessionWaveProvider(session);
+
+        provider.LoopEnabled = true;
+
+        byte[] buffer = new byte[24];
+
+        Check(provider.Read(buffer) == 24, "Initial loop playback failed.");
+
+        provider.LoopEnabled = false;
+
+        int remaining = provider.Read(buffer);
+
+        Check(remaining == 8, "Incorrect remaining audio after disabling looping.");
+        Check(provider.Read(buffer) == 0, "Playback continued after looping was disabled.");
     }
 
     // Remove only files created by this test run

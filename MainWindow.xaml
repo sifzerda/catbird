@@ -99,6 +99,10 @@
 
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding ZoomToSelectionCommand}"/>
 
+        <!-- Toggle loop playback -->
+
+        <KeyBinding Key="L" Command="{Binding ToggleLoopCommand}"/>
+        
     </Window.InputBindings>
 
     <!-- Application layout -->

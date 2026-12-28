@@ -60,10 +60,12 @@ public partial class MainViewModel
             if (position > Duration)
                 position = Duration;
 
-            // Prevent backwards movement from latency fluctuations
+            // Permit backwards movement when crossing loop boundaries
 
-            if (position < CurrentPosition)
+            if (position < CurrentPosition && !IsLoopEnabled && playbackService.CompletedLoops == 0)
+            {
                 return;
+            }
 
             CurrentPosition = position;
 

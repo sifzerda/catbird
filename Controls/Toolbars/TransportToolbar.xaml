@@ -143,6 +143,45 @@ xmlns:meters="clr-namespace:Catbird.Controls.Meters">
 
                 </Button>
 
+                <!-- Loop playback -->
+
+                <Button Command="{Binding ToggleLoopCommand}"
+        ToolTip="{Binding LoopToolTip}"
+        Margin="6,0,0,0">
+
+                    <Button.Style>
+
+                        <Style TargetType="Button"
+               BasedOn="{StaticResource TransportButton}">
+
+                            <Style.Triggers>
+
+                                <DataTrigger Binding="{Binding IsLoopEnabled}"
+                             Value="True">
+
+                                    <Setter Property="Foreground"
+                            Value="#36C5F0"/>
+
+                                    <Setter Property="Background"
+                            Value="#193744"/>
+
+                                    <Setter Property="BorderBrush"
+                            Value="#36C5F0"/>
+
+                                </DataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+
+                    </Button.Style>
+
+                    <md:PackIcon Kind="Repeat"
+                 Width="22"
+                 Height="22"/>
+
+                </Button>
+
                 <!-- Divider -->
 
                 <Border Width="1"
