@@ -12,10 +12,17 @@ public sealed class AudioFileWriter : IDisposable
 
     private readonly Stopwatch checkpointTimer = Stopwatch.StartNew();
 
-    private static readonly TimeSpan CheckpointInterval =
-        TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan CheckpointInterval = TimeSpan.FromSeconds(5);
 
     private bool disposed;
+
+    private long checkpointFrames;
+
+    private long checkpointCount;
+
+    public long CheckpointFrames => Interlocked.Read(ref checkpointFrames);
+
+    public long CheckpointCount => Interlocked.Read(ref checkpointCount);
 
     public AudioFormat Format { get; }
 
@@ -43,8 +50,6 @@ public sealed class AudioFileWriter : IDisposable
             FileOptions.SequentialScan);
     }
 
-    // Write interleaved audio samples
-
     // Write interleaved audio samples and measure performance
 
     public void Write(ReadOnlySpan<float> samples)
@@ -55,8 +60,7 @@ public sealed class AudioFileWriter : IDisposable
             return;
 
         if (samples.Length % Format.Channels != 0)
-            throw new ArgumentException(
-                "Incomplete audio frame.", nameof(samples));
+            throw new ArgumentException("Incomplete audio frame.", nameof(samples));
 
         ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(samples);
 
@@ -70,9 +74,7 @@ public sealed class AudioFileWriter : IDisposable
 
         if (checkpointTimer.Elapsed >= CheckpointInterval)
         {
-            stream.Flush(true);
-
-            checkpointTimer.Restart();
+            Flush(true);
         }
 
         long elapsedTicks = Stopwatch.GetTimestamp() - startTimestamp;
@@ -81,7 +83,7 @@ public sealed class AudioFileWriter : IDisposable
             elapsedTicks, FramesWritten, BytesWritten);
     }
 
-    // Manually flush buffered audio
+    // Flush buffered audio and publish completed checkpoints
 
     public void Flush(bool flushToDisk = false)
     {
@@ -89,25 +91,31 @@ public sealed class AudioFileWriter : IDisposable
 
         stream.Flush(flushToDisk);
 
-        if (flushToDisk)
-            checkpointTimer.Restart();
+        if (!flushToDisk)
+            return;
+
+        Interlocked.Exchange(ref checkpointFrames, FramesWritten);
+
+        Interlocked.Increment(ref checkpointCount);
+
+        checkpointTimer.Restart();
     }
 
-    // Finalise recording
+    // Finalise recording and publish the last checkpoint
 
     public void Dispose()
     {
         if (disposed)
             return;
 
-        disposed = true;
-
         try
         {
-            stream.Flush(true);
+            Flush(true);
         }
         finally
         {
+            disposed = true;
+
             stream.Dispose();
         }
     }

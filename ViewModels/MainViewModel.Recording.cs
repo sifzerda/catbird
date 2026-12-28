@@ -12,6 +12,9 @@ public partial class MainViewModel
 {
     private CancellationTokenSource? recordingCancellation;
 
+    private AudioDeviceInfo? activeRecordingDevice;
+    private RecordingStopState? recordingStopState;
+
     // Start recording
 
     [RelayCommand]
@@ -25,33 +28,21 @@ public partial class MainViewModel
 
         if (device == null || format == null)
         {
-            MessageBox.Show(
-                "Select a recording device and audio format first.",
-                "Catbird - Recording",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show("Select a recording device and audio format first.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
 
         if (!RecordingServiceFactory.IsSupported(device.Host))
         {
-            MessageBox.Show(
-                "The selected audio host does not support recording.",
-                "Catbird - Recording",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show("The selected audio host does not support recording.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
 
         if (format.Channels is not (1 or 2))
         {
-            MessageBox.Show(
-                "Select a mono or stereo recording format.",
-                "Catbird - Recording",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            MessageBox.Show("Select a mono or stereo recording format.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -59,25 +50,26 @@ public partial class MainViewModel
         RecordingSession? session = null;
 
         var recorder = RecordingServiceFactory.Create(device, format);
-
         using var cancellation = new CancellationTokenSource();
-
         var timer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(40)
         };
 
         int storageCheckCounter = 0;
-
-        string? stopReason = null;
+        int checkpointCheckCounter = 0;
+        var stopState = new RecordingStopState();
 
         try
         {
             IsRecording = true;
 
-            recordingCancellation = cancellation;
+            ResetRecordingCheckpoints();
 
+            recordingCancellation = cancellation;
             activeRecorder = recorder;
+            activeRecordingDevice = device;
+            recordingStopState = stopState;
 
             recorder.PauseController.Reset();
 
@@ -145,6 +137,16 @@ public partial class MainViewModel
                     Duration = CurrentPosition;
                 }
 
+                // Check for newly flushed audio approximately once per second
+
+                if (++checkpointCheckCounter >= 25)
+                {
+                    checkpointCheckCounter = 0;
+
+                    if (!cancellation.IsCancellationRequested)
+                        SaveRecordingCheckpoint(session);
+                }
+
                 // Check available storage every five seconds
 
                 if (++storageCheckCounter < 125)
@@ -158,14 +160,12 @@ public partial class MainViewModel
 
                     if (available <= TimeSpan.FromSeconds(15))
                     {
-                        stopReason = "Recording stopped due to low disk space.";
-                        cancellation.Cancel();
+                        RequestRecordingStop(RecordingStopReason.InsufficientStorage, "Recording stopped due to low disk space.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    stopReason = $"Storage check failed. {ex.Message}";
-                    cancellation.Cancel();
+                    RequestRecordingStop(RecordingStopReason.StorageError, $"Storage check failed. {ex.Message}");
                 }
             };
 
@@ -178,11 +178,19 @@ public partial class MainViewModel
                 using var writer = audioStorageService.CreateWriter(session);
 
                 RegisterRecordingDiagnostics(session, writer.Diagnostics);
+                RegisterCheckpointWriter(writer);
 
                 await recorder.RecordAsync(device, session, writer, cancellation.Token);
             });
 
             timer.Stop();
+
+            // The recording queue has finished writing pending audio
+
+            if (stopState.IsDeviceInterruption)
+            {
+                throw new RecordingDeviceException(stopState.Message);
+            }
 
             // Finalise the recording
 
@@ -194,7 +202,6 @@ public partial class MainViewModel
                 throw new InvalidDataException("Incomplete audio data detected.");
 
             session.IsRecording = false;
-
             session.HasUnsavedChanges = session.FrameCount > 0;
 
             sessionStorage.SaveMetadata(session);
@@ -218,15 +225,25 @@ public partial class MainViewModel
                 StatusMessage = "No audio received";
             }
 
-            if (stopReason != null)
+            if (stopState.Reason is RecordingStopReason.InsufficientStorage
+                or RecordingStopReason.StorageError)
             {
-                MessageBox.Show(
-                    stopReason,
-                    "Catbird - Recording",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                MessageBox.Show(stopState.Message, "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
+
+        catch (RecordingDeviceException ex) when (session != null)
+        {
+            timer.Stop();
+
+            recordingCancellation = null;
+
+            StopCommand.NotifyCanExecuteChanged();
+            PauseRecordingCommand.NotifyCanExecuteChanged();
+
+            HandleRecordingInterruption(session, ex);
+        }
+
         catch (Exception ex)
         {
             timer.Stop();
@@ -242,27 +259,24 @@ public partial class MainViewModel
 
             StatusMessage = "Recording interrupted";
 
-            MessageBox.Show(
-                ex.Message,
-                "Catbird - Recording Error",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Catbird - Recording Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
             timer.Stop();
 
             UpdateRecordingMeters(recorder.LevelMeter);
-
             StopRecordingMeters();
 
             recordingCancellation = null;
-
+            activeRecordingDevice = null;
+            recordingStopState = null;
             IsRecording = false;
 
             ClearRecordingPause();
-
+            ClearRecordingCheckpoints();
             StopCommand.NotifyCanExecuteChanged();
+            RefreshDevicesAfterRecording();
         }
     }
 
@@ -276,15 +290,39 @@ public partial class MainViewModel
     [RelayCommand(CanExecute = nameof(CanStop))]
     private void Stop()
     {
+        RequestRecordingStop(RecordingStopReason.UserRequested);
+    }
+
+    // Centralised recording stop handling
+
+    private void RequestRecordingStop(RecordingStopReason reason, string message = "")
+    {
         if (!CanStop())
             return;
 
-        StatusMessage = "Stopping recording...";
+        var state = recordingStopState;
+        var cancellation = recordingCancellation;
 
-        recordingCancellation?.Cancel();
+        if (state == null || cancellation == null)
+            return;
+
+        if (!state.TryRequestStop(reason, message))
+            return;
+
+        StatusMessage = reason switch
+        {
+            RecordingStopReason.DeviceDisconnected => "Recording device disconnected...",
+            RecordingStopReason.DeviceDisabled => "Recording device disabled...",
+            RecordingStopReason.DeviceUnavailable => "Recording device unavailable...",
+            RecordingStopReason.InsufficientStorage => "Low disk space - stopping recording...",
+            RecordingStopReason.StorageError => "Storage error - stopping recording...",
+
+            _ => "Stopping recording..."
+        };
+
+        cancellation.Cancel();
 
         StopCommand.NotifyCanExecuteChanged();
-
         PauseRecordingCommand.NotifyCanExecuteChanged();
     }
 }

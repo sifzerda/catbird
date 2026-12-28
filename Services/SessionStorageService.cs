@@ -6,26 +6,26 @@ namespace Catbird.Services;
 
 public sealed class SessionStorageService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true
-    };
+    private readonly SessionMetadataService metadataService = new();
 
     public string SessionsDirectory { get; }
 
     public List<string> LoadErrors { get; } = new();
+
+    public List<string> MetadataRecoveryMessages { get; } = new();
 
     public SessionStorageService()
     {
         string appData = Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData);
 
-        SessionsDirectory = Path.Combine(appData, "Catbird", "Sessions");
+        SessionsDirectory = Path.Combine(
+            appData, "Catbird", "Sessions");
 
         Directory.CreateDirectory(SessionsDirectory);
     }
 
-    // Create session
+    // Create a new session
 
     public RecordingSession CreateSession(string name)
     {
@@ -46,70 +46,61 @@ public sealed class SessionStorageService
         return session;
     }
 
-    // Save session metadata
+    // Save recording metadata
 
     public void SaveMetadata(RecordingSession session)
     {
         if (session.IsDemo || session.RequiresRecovery)
             return;
 
-        Directory.CreateDirectory(session.SessionDirectory);
-
-        string json = JsonSerializer.Serialize(session.ToMetadata(), JsonOptions);
-        string temporaryPath = session.MetadataPath + ".tmp";
-
-        File.WriteAllText(temporaryPath, json);
-        File.Move(temporaryPath, session.MetadataPath, true);
+        metadataService.Save(session);
     }
 
-    // Discover previous sessions
+    // Discover and restore previous sessions
 
     public List<RecordingSession> LoadSessions()
     {
         LoadErrors.Clear();
 
+        MetadataRecoveryMessages.Clear();
+
         var sessions = new List<RecordingSession>();
 
-        foreach (string directory in Directory.EnumerateDirectories(SessionsDirectory))
+        foreach (string directory in
+            Directory.EnumerateDirectories(SessionsDirectory))
         {
             if (Path.GetFileName(directory).StartsWith(
-    ".discard-", StringComparison.OrdinalIgnoreCase))
+                ".discard-", StringComparison.OrdinalIgnoreCase))
             {
-                LoadErrors.Add($"Incomplete recording cleanup: {directory}");
-                continue;
-            }
-            string metadataPath = Path.Combine(directory, "session.json");
+                LoadErrors.Add(
+                    $"Incomplete recording cleanup: {directory}");
 
-            if (!File.Exists(metadataPath))
-            {
-                LoadErrors.Add($"Missing metadata: {directory}");
                 continue;
             }
 
             try
             {
-                string json = File.ReadAllText(metadataPath);
+                var metadata = metadataService.Load(
+                    directory, out string? recoveryMessage);
 
-                var metadata = JsonSerializer.Deserialize<RecordingSessionMetadata>(
-                    json, JsonOptions);
-
-                if (metadata == null)
-                    throw new InvalidDataException("Empty session metadata.");
-
-                if (metadata.SampleRate <= 0 ||
-                    metadata.Channels <= 0 ||
-                    metadata.FrameCount < 0)
+                if (recoveryMessage != null)
                 {
-                    throw new InvalidDataException("Invalid audio format.");
+                    metadata.HasUnsavedChanges = true;
+
+                    metadata.IsOpen = true;
+
+                    MetadataRecoveryMessages.Add(
+                        $"{metadata.Name}: {recoveryMessage}");
                 }
 
-                if (metadata.Id.ToString("N") != Path.GetFileName(directory))
-                    throw new InvalidDataException("Session ID mismatch.");
+                var session = new RecordingSession(
+                    metadata, directory);
 
-                sessions.Add(new RecordingSession(metadata, directory));
+                sessions.Add(session);
             }
             catch (Exception ex) when (
                 ex is IOException ||
+                ex is InvalidDataException ||
                 ex is UnauthorizedAccessException ||
                 ex is JsonException ||
                 ex is ArgumentException ||
@@ -119,17 +110,19 @@ public sealed class SessionStorageService
             }
         }
 
-        return sessions.OrderBy(session => session.CreatedAt).ToList();
+        return sessions
+            .OrderBy(session => session.CreatedAt)
+            .ToList();
     }
 
-    // Available storage
+    // Retrieve available session storage
 
     public long GetAvailableDiskSpace()
     {
         string? root = Path.GetPathRoot(SessionsDirectory);
 
         if (string.IsNullOrWhiteSpace(root))
-            return 0;
+            throw new IOException("Unable to determine the session storage drive.");
 
         return new DriveInfo(root).AvailableFreeSpace;
     }

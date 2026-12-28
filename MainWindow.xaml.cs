@@ -26,6 +26,28 @@ public partial class MainWindow : Window
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        // Report sessions restored from backup metadata
+
+        if (viewModel.MetadataRecoveryMessages.Count > 0)
+        {
+            var messages = viewModel.MetadataRecoveryMessages;
+            string details = string.Join(Environment.NewLine, messages.Take(10));
+
+            if (messages.Count > 10)
+            {
+                details += Environment.NewLine + $"And {messages.Count - 10} additional recordings.";
+            }
+
+            MessageBox.Show(
+                this,
+                $"Catbird restored metadata for {messages.Count} recording(s).\n\n" +
+                $"{details}\n\n" +
+                "Please review the recovered recordings.",
+                "Catbird - Metadata Recovery",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+
         if (!string.IsNullOrWhiteSpace(viewModel.SettingsWarning))
         {
             MessageBox.Show(

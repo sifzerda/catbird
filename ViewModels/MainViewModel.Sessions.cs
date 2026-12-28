@@ -19,6 +19,8 @@ public partial class MainViewModel
 
     public IReadOnlyList<RecoveryResult> RecoveryResults => sessionManager.RecoveryResults;
 
+    public IReadOnlyList<string> MetadataRecoveryMessages => sessionStorage.MetadataRecoveryMessages;
+
     // Initialisation
 
     public MainViewModel()

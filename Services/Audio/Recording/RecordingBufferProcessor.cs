@@ -95,20 +95,28 @@ public sealed class RecordingBufferProcessor
             if (!deviceStopped.Task.IsCompleted)
                 stopRecording();
 
-            Exception? deviceError = await deviceStopped.Task.WaitAsync(
-                TimeSpan.FromSeconds(10));
+            Exception? deviceError = await deviceStopped.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
             await writingTask;
+
+            // Buffer and processing failures require separate handling
 
             if (captureError != null)
                 throw captureError;
 
+            // The device stopped after pending audio was written
+
             if (deviceError != null)
-                throw deviceError;
+            {
+                throw new RecordingDeviceException($"The recording device encountered an error. {deviceError.Message}", deviceError);
+            }
+
+            // An unexpected stop without an explicit device error
 
             if (!cancellationToken.IsCancellationRequested)
-                throw new IOException(
-                    "The recording device stopped unexpectedly.");
+            {
+                throw new RecordingDeviceException("The recording device stopped unexpectedly.");
+            }
         }
         finally
         {
