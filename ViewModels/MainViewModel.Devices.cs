@@ -109,7 +109,7 @@ public partial class MainViewModel
         if (isRefreshingDevices || value == null)
             return;
 
-        playbackPreferences[value.Host] = value;
+        playbackPreferences[SelectedAudioHost?.Type ?? value.Host] = value;
 
         UpdateDeviceMessage();
     }

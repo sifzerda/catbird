@@ -15,6 +15,7 @@ public sealed class AudioDeviceService
         {
             AudioHostType.Wasapi => GetWasapiRecordingDevices(),
             AudioHostType.MME => GetMmeRecordingDevices(),
+            AudioHostType.DirectSound => DirectSoundInput.Enumerate(),
 
             _ => Array.Empty<AudioDeviceInfo>()
         };
@@ -28,6 +29,7 @@ public sealed class AudioDeviceService
         {
             AudioHostType.Wasapi => GetWasapiPlaybackDevices(),
             AudioHostType.MME => GetMmePlaybackDevices(),
+            AudioHostType.DirectSound => GetWasapiPlaybackDevices(),
 
             _ => Array.Empty<AudioDeviceInfo>()
         };

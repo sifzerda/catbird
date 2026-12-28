@@ -14,6 +14,7 @@ public static class RecordingServiceFactory
         {
             AudioHostType.Wasapi => new WasapiRecordingService(),
             AudioHostType.MME => new MmeRecordingService(format),
+            AudioHostType.DirectSound => new DirectSoundRecordingService(format),
 
             _ => throw new NotSupportedException($"The audio host '{device.Host}' is not supported.")
         };
@@ -23,6 +24,6 @@ public static class RecordingServiceFactory
 
     public static bool IsSupported(AudioHostType host)
     {
-        return host is AudioHostType.Wasapi or AudioHostType.MME;
+        return host is AudioHostType.Wasapi or AudioHostType.MME or AudioHostType.DirectSound;
     }
 }

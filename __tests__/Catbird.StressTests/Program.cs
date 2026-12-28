@@ -77,6 +77,7 @@ internal static partial class Program
             RunRecordingNameTests();
             RunPlaybackMeterTests();
             RunMmePlaybackTests();
+            RunDirectSoundTests();
 
             // Editing-aware audio analysis
 

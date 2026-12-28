@@ -29,6 +29,7 @@ public sealed class AudioFormatService
         {
             AudioHostType.Wasapi => GetWasapiFormats(device),
             AudioHostType.MME => GetMmeFormats(device),
+            AudioHostType.DirectSound => DirectSoundInput.Formats(device),
 
             _ => Array.Empty<RecordingFormat>()
         };

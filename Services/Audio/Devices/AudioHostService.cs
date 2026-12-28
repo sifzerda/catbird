@@ -28,9 +28,9 @@ public sealed class AudioHostService
         {
             Type = AudioHostType.DirectSound,
             Name = "Windows DirectSound",
-            Description = "DirectSound audio devices.",
+            Description = "DirectSound inputs with WASAPI playback.",
             SupportsLoopback = false,
-            IsAvailable = false
+            IsAvailable = true
         },
 
         new AudioHostInfo
