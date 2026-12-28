@@ -1,12 +1,12 @@
 <Window x:Class="Catbird.Views.WavExportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Catbird - Export WAV" Width="480" SizeToContent="Height"
+        Title="Catbird - Export Audio" Width="480" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="{StaticResource PrimaryFont}">
     <StackPanel Margin="24">
-        <TextBlock Text="Export WAV" Style="{StaticResource HeadingText}"/>
+        <TextBlock Text="Export audio" Style="{StaticResource HeadingText}"/>
         <TextBlock x:Name="Scope" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,18"/>
         <Border Padding="14" CornerRadius="6" Background="{StaticResource BackgroundBrush}">
             <StackPanel>
@@ -14,12 +14,23 @@
                 <TextBlock x:Name="SizeText" Margin="0,6,0,0"/>
             </StackPanel>
         </Border>
+        <TextBlock Text="FILE TYPE" Style="{StaticResource LabelText}" Margin="0,18,0,8"/>
+        <ComboBox x:Name="FileType" SelectedIndex="0" AutomationProperties.Name="File type">
+            <ComboBoxItem Content="WAV"/>
+            <ComboBoxItem Content="MP3"/>
+        </ComboBox>
+        <StackPanel x:Name="Mp3Options" Visibility="Collapsed">
+            <TextBlock Text="BITRATE (kbps)" Style="{StaticResource LabelText}" Margin="0,18,0,8"/>
+            <ComboBox x:Name="Bitrate" AutomationProperties.Name="MP3 bitrate"/>
+        </StackPanel>
+        <StackPanel x:Name="WaveOptions">
         <TextBlock Text="SAMPLE FORMAT" Style="{StaticResource LabelText}" Margin="0,18,0,8"/>
         <StackPanel x:Name="Options">
             <RadioButton x:Name="Pcm16" Content="16-bit PCM" Foreground="{StaticResource TextPrimaryBrush}"/>
             <RadioButton x:Name="Pcm24" Content="24-bit PCM" IsChecked="True" Margin="0,10"
                          Foreground="{StaticResource TextPrimaryBrush}"/>
             <RadioButton x:Name="Float32" Content="32-bit float" Foreground="{StaticResource TextPrimaryBrush}"/>
+        </StackPanel>
         </StackPanel>
         <TextBlock x:Name="Hint" Margin="0,14,0,10" TextWrapping="Wrap" MinHeight="38"/>
         <ProgressBar x:Name="Bar" Height="6" Minimum="0" Maximum="100" Visibility="Collapsed"
