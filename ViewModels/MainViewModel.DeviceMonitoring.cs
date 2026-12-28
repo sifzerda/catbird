@@ -23,8 +23,7 @@ public partial class MainViewModel
 
         deviceMonitorDispatcher = Application.Current.Dispatcher;
 
-        deviceRefreshTimer = new DispatcherTimer(
-            DispatcherPriority.Background, deviceMonitorDispatcher)
+        deviceRefreshTimer = new DispatcherTimer(DispatcherPriority.Background, deviceMonitorDispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(500)
         };
@@ -39,7 +38,6 @@ public partial class MainViewModel
         catch (COMException ex)
         {
             DisposeDeviceMonitoring();
-
             Debug.WriteLine($"Audio device monitoring unavailable: {ex.Message}");
         }
     }
@@ -71,7 +69,6 @@ public partial class MainViewModel
             return;
 
         deviceRefreshTimer?.Stop();
-
         RefreshDevices();
     }
 

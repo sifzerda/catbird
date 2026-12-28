@@ -95,6 +95,12 @@
                               InputGestureText="Alt+F4"
                               Click="Exit_Click"/>
 
+                    <Separator/>
+
+                    <MenuItem Header="Analyse Recording..."
+          Command="{Binding AnalyseAudioCommand}"
+          InputGestureText="Ctrl+Shift+A"/>
+
                 </MenuItem>
 
                 <!-- Edit -->

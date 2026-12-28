@@ -181,9 +181,56 @@
 
                 </Button>
 
-            </StackPanel>
+                <!-- Vertical zoom controls -->
 
-            <!-- Zoom controls -->
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding VerticalZoomOutCommand}"
+        ToolTip="Decrease Waveform Height">
+
+                    <md:PackIcon Kind="ArrowCollapseVertical"/>
+
+                </Button>
+
+                <TextBlock Text="{Binding VerticalZoomPercentage}"
+           Style="{StaticResource MeasurementText}"
+           TextAlignment="Center"
+           VerticalAlignment="Center"
+           Width="76"
+           ToolTip="Vertical Waveform Magnification"/>
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding VerticalZoomInCommand}"
+        ToolTip="Increase Waveform Height">
+
+                    <md:PackIcon Kind="ArrowExpandVertical"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding FitVerticalZoomCommand}"
+        IsEnabled="{Binding HasAudio}"
+        ToolTip="Fit Waveform Vertically">
+
+                    <md:PackIcon Kind="FitToScreen"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding ResetVerticalZoomCommand}"
+        ToolTip="Reset Waveform Height">
+
+                    <md:PackIcon Kind="Restore"/>
+
+                </Button>
+
+                <!-- Separate vertical and horizontal zoom -->
+
+                <Border Width="1"
+        Height="22"
+        Background="{StaticResource BorderBrush}"
+        Margin="10,0"/>
+
+            </StackPanel>
 
             <!-- Zoom controls -->
 

@@ -123,8 +123,8 @@ public partial class AudioWorkspace : UserControl
 
         audio = null;
 
+        viewModel?.SetWaveformPeak(0);
         renderer?.InvalidateCache();
-
         WaveformCanvas.InvalidateVisual();
 
         var vm = viewModel;
@@ -137,6 +137,15 @@ public partial class AudioWorkspace : UserControl
             var session = vm.ActiveSession;
 
             vm.HasAudio = false;
+
+            // Live recordings use the in-memory waveform preview
+
+            if (vm.IsRecording || session.IsRecording)
+            {
+                WaveformCanvas.InvalidateVisual();
+
+                return;
+            }
 
             if (!File.Exists(session.AudioPath))
             {
@@ -173,8 +182,9 @@ public partial class AudioWorkspace : UserControl
             }
 
             audio = result;
-
+            vm.SetWaveformPeak(result.MaximumAmplitude);
             RequestViewport();
+
             vm.Duration = result.Duration;
             vm.SampleRate = result.SampleRate;
             vm.Channels = session.Channels;
@@ -182,14 +192,9 @@ public partial class AudioWorkspace : UserControl
 
             // Keep restored positions inside the recording
 
-            vm.CurrentPosition = ClampTime(
-                session.CurrentPosition, result.Duration);
-
-            vm.SelectionStart = ClampTime(
-                session.SelectionStart, result.Duration);
-
-            vm.SelectionEnd = ClampTime(
-                session.SelectionEnd, result.Duration);
+            vm.CurrentPosition = ClampTime(session.CurrentPosition, result.Duration);
+            vm.SelectionStart = ClampTime(session.SelectionStart, result.Duration);
+            vm.SelectionEnd = ClampTime(session.SelectionEnd, result.Duration);
 
             vm.StatusMessage = storageService.GetIncompleteBytes(session) > 0
                 ? "Incomplete final frame detected"
@@ -230,9 +235,30 @@ public partial class AudioWorkspace : UserControl
     private async void ViewModel_PropertyChanged(
     object? sender, PropertyChangedEventArgs e)
     {
+        // Update the display when recording starts, pauses or stops
+
+        if (e.PropertyName is nameof(MainViewModel.IsRecording)
+            or nameof(MainViewModel.IsPaused))
+        {
+            if (viewModel?.IsRecording != true)
+                renderer?.ClearLivePreview();
+
+            WaveformCanvas.InvalidateVisual();
+
+            return;
+        }
+
         if (e.PropertyName == nameof(MainViewModel.ActiveSession))
         {
             await LoadActiveSessionAsync();
+            return;
+        }
+
+        // Vertical zoom only requires a redraw
+
+        if (e.PropertyName == nameof(MainViewModel.VerticalZoom))
+        {
+            WaveformCanvas.InvalidateVisual();
             return;
         }
 
@@ -269,27 +295,52 @@ public partial class AudioWorkspace : UserControl
 
         canvas.Save();
 
-        canvas.Scale(e.Info.Width / width, e.Info.Height / height);
+        try
+        {
+            canvas.Scale(
+                e.Info.Width / width,
+                e.Info.Height / height);
 
-        renderer.Render(
-            canvas,
-            width,
-            height,
-            audio,
-            viewModel.CurrentPosition.TotalSeconds,
-            viewModel.SelectionStart.TotalSeconds,
-            viewModel.SelectionEnd.TotalSeconds,
-            viewModel.ZoomLevel,
-            viewModel.ScrollPosition,
-            viewport);
+            renderer.VerticalZoom = viewModel.VerticalZoom;
 
-        canvas.Restore();
+            // Live recording preview
+
+            if (viewModel.IsRecording &&
+                viewModel.LiveWaveform is { } liveWaveform)
+            {
+                renderer.RenderLive(
+                    canvas,
+                    width,
+                    height,
+                    liveWaveform,
+                    viewModel.IsPaused);
+
+                return;
+            }
+
+            // Existing completed recording renderer
+
+            renderer.Render(
+                canvas,
+                width,
+                height,
+                audio,
+                viewModel.CurrentPosition.TotalSeconds,
+                viewModel.SelectionStart.TotalSeconds,
+                viewModel.SelectionEnd.TotalSeconds,
+                viewModel.ZoomLevel,
+                viewModel.ScrollPosition,
+                viewport);
+        }
+        finally
+        {
+            canvas.Restore();
+        }
     }
 
     // Begin selection
 
-    private void WaveformCanvas_MouseLeftButtonDown(
-        object sender, MouseButtonEventArgs e)
+    private void WaveformCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (audio == null || viewModel == null)
             return;
@@ -392,7 +443,25 @@ public partial class AudioWorkspace : UserControl
 
     private void WaveformCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (viewModel == null || audio == null || isSelecting)
+        if (viewModel == null || isSelecting)
+            return;
+
+        if (viewModel.IsRecording)
+        {
+            if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift))
+                == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                double factor = Math.Pow(1.25, e.Delta / 120.0);
+
+                viewModel.AdjustVerticalZoom(factor);
+
+                e.Handled = true;
+            }
+
+            return;
+        }
+
+        if (audio == null)
             return;
 
         Point position = e.GetPosition(WaveformCanvas);
@@ -401,6 +470,20 @@ public partial class AudioWorkspace : UserControl
 
         if (width <= 0)
             return;
+
+        // Ctrl + Shift + wheel adjusts waveform height
+
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift))
+            == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            double factor = Math.Pow(1.25, e.Delta / 120.0);
+
+            viewModel.AdjustVerticalZoom(factor);
+
+            e.Handled = true;
+
+            return;
+        }
 
         // Ctrl + wheel zooms towards the mouse position
 
@@ -442,6 +525,15 @@ public partial class AudioWorkspace : UserControl
     private async void RequestViewport()
     {
         viewportCancellation?.Cancel();
+
+        if (viewModel?.IsRecording == true)
+        {
+            viewport = null;
+
+            WaveformCanvas.InvalidateVisual();
+
+            return;
+        }
 
         viewport = null;
 

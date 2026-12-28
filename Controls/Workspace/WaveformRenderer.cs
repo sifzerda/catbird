@@ -3,10 +3,22 @@ using SkiaSharp;
 
 namespace Catbird.Controls.Workspace;
 
-public sealed class WaveformRenderer : IDisposable
+public sealed partial class WaveformRenderer : IDisposable
 {
     public const float LabelWidth = 64f;
     public const float TimelineHeight = 36f;
+
+    public double VerticalZoom { get; set; } = WaveformScale.Default;
+
+    // Convert an audio sample into its displayed amplitude
+
+    private float DisplayAmplitude(float sample)
+    {
+        if (!float.IsFinite(sample))
+            return 0;
+
+        return WaveformScale.ScaleAmplitude(sample, VerticalZoom);
+    }
 
     private readonly WaveformCache leftCache = new();
     private readonly WaveformCache rightCache = new();
@@ -291,11 +303,28 @@ public sealed class WaveformRenderer : IDisposable
         if (height < 100)
             return;
 
-        DrawAmplitudeLabel(canvas, "1.0", centre - amplitude);
-        DrawAmplitudeLabel(canvas, "0.5", centre - amplitude / 2);
-        DrawAmplitudeLabel(canvas, "0.0", centre);
-        DrawAmplitudeLabel(canvas, "-0.5", centre + amplitude / 2);
-        DrawAmplitudeLabel(canvas, "-1.0", centre + amplitude);
+        double visibleAmplitude = 1.0 / WaveformScale.Clamp(VerticalZoom);
+
+        DrawAmplitudeLabel(canvas, FormatAmplitude(visibleAmplitude), centre - amplitude);
+        DrawAmplitudeLabel(canvas, FormatAmplitude(visibleAmplitude / 2), centre - amplitude / 2);
+        DrawAmplitudeLabel(canvas, "0", centre);
+        DrawAmplitudeLabel(canvas, FormatAmplitude(-visibleAmplitude / 2), centre + amplitude / 2);
+        DrawAmplitudeLabel(canvas, FormatAmplitude(-visibleAmplitude), centre + amplitude);
+    }
+
+    // Format amplitude labels according to the current zoom
+
+    private static string FormatAmplitude(double value)
+    {
+        double absolute = Math.Abs(value);
+
+        return absolute switch
+        {
+            >= 1 => value.ToString("0.##"),
+            >= 0.1 => value.ToString("0.###"),
+            >= 0.01 => value.ToString("0.####"),
+            _ => value.ToString("0.#####")
+        };
     }
 
     private void DrawAmplitudeLabel(SKCanvas canvas, string label, float y)
@@ -314,8 +343,10 @@ public sealed class WaveformRenderer : IDisposable
         {
             float min = cache.GetMinimum(x);
             float max = cache.GetMaximum(x);
-            float y1 = centre - Math.Clamp(max, -1f, 1f) * amplitude;
-            float y2 = centre - Math.Clamp(min, -1f, 1f) * amplitude;
+
+            float y1 = centre - DisplayAmplitude(max) * amplitude;
+            float y2 = centre - DisplayAmplitude(min) * amplitude;
+
             float drawX = LabelWidth + x;
 
             canvas.DrawLine(drawX, y1, drawX, Math.Max(y1 + 1, y2), waveformPaint);
@@ -423,18 +454,12 @@ public sealed class WaveformRenderer : IDisposable
                 max = Math.Max(max, high);
             }
 
-            float y1 = centre - Math.Clamp(max, -1f, 1f) * amplitude;
-
-            float y2 = centre - Math.Clamp(min, -1f, 1f) * amplitude;
+            float y1 = centre - DisplayAmplitude(max) * amplitude;
+            float y2 = centre - DisplayAmplitude(min) * amplitude;
 
             float drawX = LabelWidth + x;
 
-            canvas.DrawLine(
-                drawX,
-                y1,
-                drawX,
-                Math.Max(y1 + 1, y2),
-                waveformPaint);
+            canvas.DrawLine(drawX, y1, drawX, Math.Max(y1 + 1, y2), waveformPaint);
         }
 
         canvas.Restore();
@@ -460,26 +485,19 @@ public sealed class WaveformRenderer : IDisposable
         {
             double frame = firstFrame + i;
 
-            float x = LabelWidth +
-                (float)((frame - firstVisibleFrame) * pixelsPerFrame);
-
-            float y = centre -
-                Math.Clamp(samples[i], -1f, 1f) * amplitude;
+            float x = LabelWidth + (float)((frame - firstVisibleFrame) * pixelsPerFrame);
+            float y = centre - DisplayAmplitude(samples[i]) * amplitude;
 
             if (hasPrevious)
             {
-                canvas.DrawLine(
-                    previousX, previousY,
-                    x, y,
-                    sampleLinePaint);
+                canvas.DrawLine(previousX, previousY, x, y, sampleLinePaint);
             }
 
             // Show individual sample points when sufficiently zoomed
 
             if (pixelsPerFrame >= 5)
             {
-                canvas.DrawCircle(
-                    x, y, 2.5f, samplePointPaint);
+                canvas.DrawCircle(x, y, 2.5f, samplePointPaint);
             }
 
             previousX = x;

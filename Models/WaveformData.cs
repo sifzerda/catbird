@@ -15,6 +15,7 @@ public sealed class WaveformData
     public int FramesPerPeak { get; }
 
     public int PeakCount => LeftChannel.Length;
+    public double MaximumAmplitude { get; }
 
     public double DurationSeconds => (double)TotalFrames / SampleRate;
 
@@ -48,5 +49,24 @@ public sealed class WaveformData
 
         FirstFrame = firstFrame;
         FramesPerPeak = framesPerPeak;
+
+        MaximumAmplitude = Math.Max(CalculatePeak(LeftChannel), CalculatePeak(RightChannel));
+    }
+
+    // Find the largest absolute amplitude in cached waveform data
+
+    private static double CalculatePeak(float[] samples)
+    {
+        float peak = 0;
+
+        foreach (float sample in samples)
+        {
+            if (!float.IsFinite(sample))
+                continue;
+
+            peak = Math.Max(peak, Math.Abs(sample));
+        }
+
+        return peak;
     }
 }

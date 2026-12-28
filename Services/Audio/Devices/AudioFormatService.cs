@@ -38,6 +38,8 @@ public sealed class AudioFormatService
 
     // Read Windows shared audio mix format
 
+    // Retrieve Windows WASAPI recording formats
+
     private static IReadOnlyList<RecordingFormat> GetWasapiFormats(AudioDeviceInfo device)
     {
         using var enumerator = new MMDeviceEnumerator();
@@ -58,12 +60,32 @@ public sealed class AudioFormatService
         if (!isFloat && !isPcm)
             throw new NotSupportedException("This device uses an unsupported audio encoding.");
 
-        if (format.Channels is < 1 or > 2)
-            throw new NotSupportedException($"This device uses {format.Channels} channels. Multichannel downmixing is not implemented yet.");
+        if (format.Channels < 1)
+            throw new NotSupportedException("This device reports an invalid channel count.");
+
+        if (format.SampleRate <= 0)
+            throw new NotSupportedException("This device reports an invalid sample rate.");
+
+        // Request stereo conversion for multichannel playback devices
+
+        if (device.IsLoopback && format.Channels > 2)
+        {
+            return
+            [
+                new RecordingFormat(format.SampleRate, 2, 32, true)
+            ];
+        }
+
+        // Protect against unsupported multichannel physical inputs
+
+        if (format.Channels > 2)
+            throw new NotSupportedException($"Multichannel recording inputs with {format.Channels} channels are not supported yet.");
+
+        // Catbird records internally using 32-bit floating-point audio
 
         return
         [
-            new RecordingFormat(format.SampleRate, format.Channels, format.BitsPerSample, isFloat)
+            new RecordingFormat(format.SampleRate, format.Channels, 32, true)
         ];
     }
 
@@ -113,13 +135,7 @@ public sealed class AudioFormatService
             ExtraSize = 0
         };
 
-        uint result = WaveInOpen(
-            IntPtr.Zero,
-            (uint)deviceNumber,
-            ref waveFormat,
-            UIntPtr.Zero,
-            UIntPtr.Zero,
-            WaveFormatQuery);
+        uint result = WaveInOpen(IntPtr.Zero, (uint)deviceNumber, ref waveFormat, UIntPtr.Zero, UIntPtr.Zero, WaveFormatQuery);
 
         return result == 0;
     }
@@ -147,11 +163,5 @@ public sealed class AudioFormatService
     // Windows multimedia API
 
     [DllImport("winmm.dll", EntryPoint = "waveInOpen")]
-    private static extern uint WaveInOpen(
-        IntPtr waveInputHandle,
-        uint deviceId,
-        ref WaveFormatEx format,
-        UIntPtr callback,
-        UIntPtr instance,
-        uint flags);
+    private static extern uint WaveInOpen(IntPtr waveInputHandle, uint deviceId, ref WaveFormatEx format, UIntPtr callback, UIntPtr instance, uint flags);
 }
