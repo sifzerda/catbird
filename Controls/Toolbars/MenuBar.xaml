@@ -82,12 +82,13 @@
 
                     <Separator/>
 
-                    <MenuItem Header="Export Audio..."
+                    <MenuItem Header="Export Audio as WAV..."
                               InputGestureText="Ctrl+E"
-                              IsEnabled="False"/>
+                              Command="{Binding ExportAudioCommand}"/>
 
-                    <MenuItem Header="Export Selection..."
-                              IsEnabled="False"/>
+                    <MenuItem Header="Export Selection as WAV..."
+                              InputGestureText="Ctrl+Alt+E"
+                              Command="{Binding ExportSelectionCommand}"/>
 
                     <Separator/>
 

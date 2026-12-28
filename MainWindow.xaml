@@ -18,6 +18,8 @@
     <!-- Keyboard shortcuts -->
 
     <Window.InputBindings>
+        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportAudioCommand}"/>
+        <KeyBinding Key="E" Modifiers="Control+Alt" Command="{Binding ExportSelectionCommand}"/>
 
         <KeyBinding Key="A" Modifiers="Control+Shift" Command="{Binding AnalyseAudioCommand}"/>
 

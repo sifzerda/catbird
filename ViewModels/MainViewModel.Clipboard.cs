@@ -128,6 +128,8 @@ public partial class MainViewModel
 
     private void RefreshClipboardCommands()
     {
+        ExportAudioCommand.NotifyCanExecuteChanged();
+        ExportSelectionCommand.NotifyCanExecuteChanged();
         TrimAudioCommand.NotifyCanExecuteChanged();
         CopyAudioCommand.NotifyCanExecuteChanged();
         CutAudioCommand.NotifyCanExecuteChanged();
