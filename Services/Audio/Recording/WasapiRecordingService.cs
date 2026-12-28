@@ -1,20 +1,20 @@
-using System.IO;
-using System.Runtime.InteropServices;
 using Catbird.Models;
 using Catbird.Models.Audio;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 
 namespace Catbird.Services.Audio.Recording;
 
 public sealed class WasapiRecordingService : IAudioRecordingService
 {
-    private long framesRecorded;
-    public AudioLevelMeterService LevelMeter { get; } = new();
+    private readonly RecordingSampleProcessor processor = new();
+    public long FramesRecorded => processor.FramesRecorded;
+    public AudioLevelMeterService LevelMeter => processor.LevelMeter;
+    public LiveWaveformBuffer LiveWaveform => processor.LiveWaveform;
     public RecordingPauseController PauseController { get; } = new();
-    public LiveWaveformBuffer LiveWaveform { get; } = new();
-
-    public long FramesRecorded => Interlocked.Read(ref framesRecorded);
 
     // Record from a WASAPI input or loopback device
 
@@ -26,9 +26,7 @@ public sealed class WasapiRecordingService : IAudioRecordingService
         if (session.Channels is not (1 or 2))
             throw new InvalidOperationException("Only mono and stereo recording are supported.");
 
-        Interlocked.Exchange(ref framesRecorded, 0);
-        LevelMeter.Reset();
-        LiveWaveform.Reset(session.SampleRate);
+        processor.Reset(session.SampleRate);
         using var enumerator = new MMDeviceEnumerator();
         using var endpoint = enumerator.GetDevice(device.Id);
         var format = WaveFormat.CreateIeeeFloatWaveFormat(session.SampleRate, session.Channels);
@@ -104,8 +102,6 @@ public sealed class WasapiRecordingService : IAudioRecordingService
                     continue;
 
                 WriteAudio(buffer.Data, writer);
-
-                Interlocked.Exchange(ref framesRecorded, writer.FramesWritten);
             }
 
             if (!cancellationToken.IsCancellationRequested)
@@ -121,22 +117,17 @@ public sealed class WasapiRecordingService : IAudioRecordingService
     }
 
     // Write interleaved floating-point audio, Measure and write interleaved floating-point audio
+    // Convert incoming WASAPI bytes into floating-point samples
     private void WriteAudio(ReadOnlyMemory<byte> data, AudioFileWriter writer)
     {
         if (data.IsEmpty)
             return;
 
         if (data.Length % writer.Format.BytesPerFrame != 0)
-        {
             throw new InvalidDataException("Incomplete audio frame received.");
-        }
 
         var samples = MemoryMarshal.Cast<byte, float>(data.Span);
 
-        LevelMeter.Process(samples, writer.Format.Channels);
-
-        writer.Write(samples);
-
-        LiveWaveform.Process(samples, writer.Format.Channels);
+        processor.Process(samples, writer);
     }
 }

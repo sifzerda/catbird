@@ -48,19 +48,33 @@ public sealed class LiveWaveformBuffer
         }
     }
 
-    // Process incoming interleaved audio
+    // Generate waveform peaks and recording meter measurements
+    // in a single pass through the incoming audio samples
 
-    public void Process(ReadOnlySpan<float> samples, int channels)
+    public (float Left, float Right) Process(
+        ReadOnlySpan<float> samples,
+        int channels)
     {
-        if (samples.IsEmpty || channels is not (1 or 2))
-            return;
+        if (channels is not (1 or 2))
+            throw new ArgumentOutOfRangeException(nameof(channels));
+
+        if (samples.Length % channels != 0)
+            throw new ArgumentException(
+                "Incomplete audio frame.", nameof(samples));
+
+        if (samples.IsEmpty)
+            return (0, 0);
+
+        float leftPeak = 0;
+        float rightPeak = 0;
 
         lock (sync)
         {
             if (sampleRate <= 0)
-                return;
+                throw new InvalidOperationException(
+                    "The live waveform has not been initialised.");
 
-            for (int i = 0; i + channels <= samples.Length; i += channels)
+            for (int i = 0; i < samples.Length; i += channels)
             {
                 float left = samples[i];
 
@@ -73,6 +87,14 @@ public sealed class LiveWaveformBuffer
 
                 if (!float.IsFinite(right))
                     right = 0;
+
+                // Recording meter peaks
+
+                leftPeak = Math.Max(leftPeak, Math.Abs(left));
+
+                rightPeak = Math.Max(rightPeak, Math.Abs(right));
+
+                // Signed waveform amplitudes
 
                 leftMin = Math.Min(leftMin, left);
                 leftMax = Math.Max(leftMax, left);
@@ -92,9 +114,11 @@ public sealed class LiveWaveformBuffer
                 }
             }
         }
+
+        return (leftPeak, rightPeak);
     }
 
-    // Store a completed peak in the circular buffer
+    // Store completed waveform peak
 
     private void StorePeak()
     {
@@ -121,7 +145,7 @@ public sealed class LiveWaveformBuffer
         rightMax = float.NegativeInfinity;
     }
 
-    // Copy the visible peaks into a reusable display buffer
+    // Copy visible peaks into the reusable rendering buffer
 
     public int CopyTo(LivePeak[] destination, out double duration)
     {
@@ -144,7 +168,12 @@ public sealed class LiveWaveformBuffer
 
             if (firstLength < count)
             {
-                Array.Copy(peaks, 0, destination, firstLength, count - firstLength);
+                Array.Copy(
+                    peaks,
+                    0,
+                    destination,
+                    firstLength,
+                    count - firstLength);
             }
 
             return count;

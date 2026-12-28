@@ -12,14 +12,16 @@ public sealed class MmeRecordingService : IAudioRecordingService
 {
     private readonly RecordingFormat recordingFormat;
 
-    private long framesRecorded;
+    private readonly RecordingSampleProcessor processor = new();
 
-    public long FramesRecorded => Interlocked.Read(ref framesRecorded);
+    public long FramesRecorded => processor.FramesRecorded;
 
-    public AudioLevelMeterService LevelMeter { get; } = new();
+    public AudioLevelMeterService LevelMeter => processor.LevelMeter;
+
+    public LiveWaveformBuffer LiveWaveform => processor.LiveWaveform;
 
     public RecordingPauseController PauseController { get; } = new();
-    public LiveWaveformBuffer LiveWaveform { get; } = new();
+
     public MmeRecordingService(RecordingFormat recordingFormat)
     {
         this.recordingFormat = recordingFormat;
@@ -47,10 +49,7 @@ public sealed class MmeRecordingService : IAudioRecordingService
             throw new InvalidOperationException("Recording and session formats do not match.");
         }
 
-        Interlocked.Exchange(ref framesRecorded, 0);
-
-        LevelMeter.Reset();
-        LiveWaveform.Reset(session.SampleRate);
+        processor.Reset(session.SampleRate);
 
         if (cancellationToken.IsCancellationRequested)
             return;
@@ -188,18 +187,13 @@ public sealed class MmeRecordingService : IAudioRecordingService
             "Unsupported MME recording format.");
     }
 
-    // Process audio outside the device callback
+    // Process queued audio outside the recording device callback
 
-    private async Task ProcessBuffersAsync(
-        ChannelReader<byte[]> reader,
-        AudioFileWriter writer)
+    private async Task ProcessBuffersAsync(ChannelReader<byte[]> reader, AudioFileWriter writer)
     {
         await foreach (byte[] buffer in reader.ReadAllAsync())
         {
             ProcessBuffer(buffer, writer);
-
-            Interlocked.Exchange(
-                ref framesRecorded, writer.FramesWritten);
         }
     }
 
@@ -223,7 +217,7 @@ public sealed class MmeRecordingService : IAudioRecordingService
             var samples = MemoryMarshal.Cast<byte, float>(
                 buffer.AsSpan());
 
-            WriteSamples(samples, writer);
+            processor.Process(samples, writer);
 
             return;
         }
@@ -252,7 +246,7 @@ public sealed class MmeRecordingService : IAudioRecordingService
                         "Unsupported PCM bit depth.");
             }
 
-            WriteSamples(samples, writer);
+            processor.Process(samples, writer);
         }
         finally
         {
@@ -298,16 +292,4 @@ public sealed class MmeRecordingService : IAudioRecordingService
         }
     }
 
-    // Update meters, write audio and generate live waveform peaks
-
-    private void WriteSamples(
-        ReadOnlySpan<float> samples,
-        AudioFileWriter writer)
-    {
-        LevelMeter.Process(samples, recordingFormat.Channels);
-
-        writer.Write(samples);
-
-        LiveWaveform.Process(samples, recordingFormat.Channels);
-    }
 }

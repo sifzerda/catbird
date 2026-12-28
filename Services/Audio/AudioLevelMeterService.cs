@@ -10,29 +10,10 @@ public sealed class AudioLevelMeterService
     private bool leftClipping;
     private bool rightClipping;
 
-    // Measure incoming audio without modifying samples
+    // Receive pre-calculated peak measurements
 
-    public void Process(ReadOnlySpan<float> samples, int channels)
+    public void Update(float left, float right)
     {
-        if (samples.IsEmpty || channels is not (1 or 2))
-            return;
-
-        float left = 0;
-        float right = 0;
-
-        for (int i = 0; i + channels <= samples.Length; i += channels)
-        {
-            float l = Math.Abs(samples[i]);
-
-            float r = channels == 2 ? Math.Abs(samples[i + 1]) : l;
-
-            if (float.IsFinite(l))
-                left = Math.Max(left, l);
-
-            if (float.IsFinite(r))
-                right = Math.Max(right, r);
-        }
-
         lock (sync)
         {
             leftPeak = Math.Max(leftPeak, left);
@@ -43,13 +24,18 @@ public sealed class AudioLevelMeterService
         }
     }
 
-    // Retrieve accumulated peaks since the previous update
+    // Retrieve accumulated peaks
 
     public (float Left, float Right, bool LeftClip, bool RightClip) Read()
     {
         lock (sync)
         {
-            var result = (leftPeak, rightPeak, leftClipping, rightClipping);
+            var result = (
+                leftPeak,
+                rightPeak,
+                leftClipping,
+                rightClipping
+            );
 
             leftPeak = 0;
             rightPeak = 0;
@@ -58,7 +44,7 @@ public sealed class AudioLevelMeterService
         }
     }
 
-    // Reset all meter values
+    // Reset all measurements
 
     public void Reset()
     {
@@ -79,6 +65,7 @@ public sealed class AudioLevelMeterService
         if (amplitude <= 0)
             return -60;
 
-        return Math.Clamp(20.0 * Math.Log10(amplitude), -60, 0);
+        return Math.Clamp(
+            20.0 * Math.Log10(amplitude), -60, 0);
     }
 }
