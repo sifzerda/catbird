@@ -24,22 +24,20 @@ public sealed class TimelineClipboard
             destination.Channels != state.Channels || destination.SampleRate != state.SampleRate ||
             source.SampleRate != clip.SampleRate || source.BitsPerSample != 32 || destination.BitsPerSample != 32)
             throw new InvalidOperationException("The source or destination session has changed.");
-        if (state.SampleRate != clip.SampleRate)
-            throw new InvalidOperationException($"Sample rates must match. The clip is {clip.SampleRate:N0} Hz and the destination is {state.SampleRate:N0} Hz.");
-
+        long frames = ClipResampler.Length(clip.TotalFrames, clip.SampleRate, state.SampleRate);
         var before = state.Timeline;
         var target = range.IsEmpty ? new AudioEditRange(cursor, cursor) : range;
         Guid id = Guid.NewGuid();
-        var part = AudioTimeline.FromRecording(id, clip.TotalFrames, state.SampleRate, state.Channels);
+        var part = AudioTimeline.FromRecording(id, frames, state.SampleRate, state.Channels);
         var next = before.Replace(target, part);
-        var selected = new AudioEditRange(target.StartFrame, checked(target.StartFrame + clip.TotalFrames));
+        var selected = new AudioEditRange(target.StartFrame, checked(target.StartFrame + frames));
         string output = Path.Combine(destination.SessionDirectory, ClipFiles.Name(id));
         string sourcePath = source.AudioPath;
         Guid sourceId = source.Id;
         if (File.Exists(output)) throw new IOException("Clip file already exists.");
         try
         {
-            await Task.Run(() => ClipFiles.Render(clip, sourceId, sourcePath, output, state.Channels, token), token);
+            await Task.Run(() => ClipFiles.Render(clip, sourceId, sourcePath, output, state.Channels, state.SampleRate, token), token);
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(clip, content) || !ReferenceEquals(before, state.Timeline))
                 throw new InvalidOperationException("The clipboard or destination changed during paste.");
@@ -49,6 +47,52 @@ public sealed class TimelineClipboard
         {
             if (ReferenceEquals(state.Timeline, before) && File.Exists(output)) File.Delete(output);
         }
+    }
+
+    public static bool IsBlank(RecordingSession session) =>
+        session.FrameCount == 0 && !session.IsRecording && !session.IsDemo && !session.RequiresRecovery &&
+        string.IsNullOrEmpty(session.ProjectPath) && !File.Exists(session.AudioPath) &&
+        !File.Exists(session.EditsPath) && !File.Exists(session.EditsPath + ".bak") &&
+        !File.Exists(session.EditsPath + ".tmp") && !File.Exists(session.PeaksPath);
+
+    public async Task PasteIntoBlankAsync(RecordingSession source, RecordingSession destination,
+        CancellationToken token = default)
+    {
+        var clip = content ?? throw new InvalidOperationException("Copy audio first.");
+        if (owner != source.Id || destination.Id == source.Id || !IsBlank(destination) ||
+            source.IsRecording || source.RequiresRecovery || source.SampleRate != clip.SampleRate ||
+            source.Channels != clip.Channels || source.BitsPerSample != 32)
+            throw new InvalidOperationException("The recording has changed. Choose a new blank tab.");
+
+        string temp = Path.Combine(destination.SessionDirectory, ClipFiles.Name(Guid.NewGuid()));
+        string input = source.AudioPath;
+        Guid id = source.Id;
+        try
+        {
+            await Task.Run(() => ClipFiles.Render(clip, id, input, temp, clip.Channels, clip.SampleRate, token), token);
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(content, clip) || !IsBlank(destination))
+                throw new InvalidOperationException("The destination or clipboard changed.");
+            File.Move(temp, destination.AudioPath);
+        }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+
+        destination.SampleRate = clip.SampleRate;
+        destination.Channels = clip.Channels;
+        destination.BitsPerSample = 32;
+        destination.FrameCount = clip.TotalFrames;
+        destination.HasUnsavedChanges = true;
+        destination.CurrentPosition = destination.SelectionStart = TimeSpan.Zero;
+        destination.SelectionEnd = clip.Duration;
+        destination.ScrollPosition = 0;
+        destination.ZoomLevel = 1;
+
+        // The new PCM is the permanent source. Undo hides it without destroying redo.
+        var state = new SessionEditState(destination.Id, clip.TotalFrames, clip.SampleRate, clip.Channels);
+        var empty = AudioEditSnapshot.Create(AudioTimeline.Empty(clip.SampleRate, clip.Channels));
+        state.History.Restore(new List<AudioEditHistoryEntry>(), empty, 0, empty.RevisionId);
+        state.ApplyEdit("Paste into new recording", state.OriginalTimeline, AudioEditRange.Full(clip.TotalFrames), 0);
+        EditStore.Save(destination, state);
     }
 
     public long FrameCount => content?.TotalFrames ?? 0;

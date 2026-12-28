@@ -111,19 +111,89 @@ internal static partial class Program
             }
             throw new Exception("Transfer did not cancel.");
         });
-        Run("Reject incompatible sample rates", () =>
+        static RecordingSession Blank()
+        {
+            var m = new RecordingSessionMetadata { Name = "Blank transfer" };
+            return new RecordingSession(m, Directory.CreateDirectory(Path.Combine(TestDirectory, m.Id.ToString("N"))).FullName);
+        }
+        Run("Blank paste inherits format and undo history", () =>
         {
             var a = CreatePlaybackTestSession();
-            var b = CreatePlaybackTestSession();
-            b.SampleRate = 44100;
-            try { ReplaceAll(a, b); }
+            var b = Blank();
+            var clip = new TimelineClipboard();
+            clip.Copy(Load(a), new AudioEditRange(1, 3));
+            clip.PasteIntoBlankAsync(a, b).GetAwaiter().GetResult();
+            Check(b.Channels == 1 && b.SampleRate == 48000 && b.HasUnsavedChanges, "Blank format mismatch.");
+            VerifyTransfer(b, .2f, .3f);
+            Check(Load(b).Undo() && !Load(b).HasAudio, "Blank undo missing.");
+            Check(Load(b).Redo(), "Blank redo missing.");
+            VerifyTransfer(b, .2f, .3f);
+        });
+        Run("Blank paste refuses existing files", () =>
+        {
+            var a = CreatePlaybackTestSession();
+            var b = Blank();
+            File.WriteAllBytes(b.AudioPath, new byte[] { 17 });
+            var clip = new TimelineClipboard();
+            clip.Copy(Load(a), AudioEditRange.Full(4));
+            try { clip.PasteIntoBlankAsync(a, b).GetAwaiter().GetResult(); }
             catch (InvalidOperationException)
             {
-                Check(!Load(b).CanUndo && Directory.GetFiles(b.SessionDirectory, "clip-*.pcm").Length == 0,
-                    "Mismatch modified destination.");
+                Check(File.ReadAllBytes(b.AudioPath).Single() == 17, "Existing audio changed.");
                 return;
             }
-            throw new Exception("Unexpected resampling.");
+            throw new Exception("Unexpected overwrite.");
+        });
+        Run("Blank paste cancellation", () =>
+        {
+            var a = Stereo();
+            var b = Blank();
+            var clip = new TimelineClipboard();
+            clip.Copy(Load(a), AudioEditRange.Full(2));
+            try { clip.PasteIntoBlankAsync(a, b, new CancellationToken(true)).GetAwaiter().GetResult(); }
+            catch (OperationCanceledException)
+            {
+                Check(TimelineClipboard.IsBlank(b) && !Directory.EnumerateFiles(b.SessionDirectory).Any(), "Partial paste.");
+                return;
+            }
+            throw new Exception("Expected cancellation.");
+        });
+        static float[] Tone(int inputRate, int outputRate, int frequency)
+        {
+            var a = Blank();
+            a.SampleRate = inputRate;
+            a.Channels = 1;
+            a.FrameCount = inputRate;
+            var signal = new float[inputRate];
+            for (int i = 0; i < signal.Length; i++)
+                signal[i] = (float)(0.5 * Math.Sin(2 * Math.PI * frequency * i / inputRate));
+            using (var writer = new AudioFileWriter(a.AudioPath, new AudioFormat(inputRate, 1)))
+                writer.Write(signal);
+            var b = CreatePlaybackTestSession();
+            b.SampleRate = outputRate;
+            ReplaceAll(a, b);
+            var state = Load(b);
+            Check(state.FrameCount == outputRate && state.History.Current.Selection.FrameCount == outputRate,
+                "Converted length mismatch.");
+            using var player = new SessionWaveProvider(b, state.Timeline);
+            var data = new float[outputRate];
+            Check(player.Read(MemoryMarshal.AsBytes(data.AsSpan())) == data.Length * 4, "Short conversion.");
+            return data;
+        }
+        static void VerifyPitch(int input, int output)
+        {
+            var samples = Tone(input, output, 1000);
+            for (int i = 128; i < samples.Length - 128; i++)
+                Check(Math.Abs(samples[i] - 0.5 * Math.Sin(2 * Math.PI * 1000 * i / output)) < 0.001,
+                    "Tone mismatch or chunk discontinuity.");
+        }
+        Run("Convert 44.1 to 48 kHz", () => VerifyPitch(44100, 48000));
+        Run("Convert 48 to 44.1 kHz", () => VerifyPitch(48000, 44100));
+        Run("Suppress aliasing when reducing sample rate", () =>
+        {
+            var samples = Tone(96000, 48000, 32000);
+            for (int i = 128; i < samples.Length - 128; i++)
+                Check(Math.Abs(samples[i]) < 0.001, "Aliasing.");
         });
     }
 }

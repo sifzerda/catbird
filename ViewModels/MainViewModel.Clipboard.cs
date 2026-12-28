@@ -14,8 +14,10 @@ public partial class MainViewModel
     private bool CanEditSelection() => CanUseEditHistory() && HasAudio &&
         ActiveEditState?.HasAudio == true && HasSelection && !GetEditingSelection().IsEmpty;
 
-    private bool CanPasteAudio() => CanUseEditHistory() && ActiveEditState is { } state &&
-        (HasAudio || !state.HasAudio) && audioClipboard.HasContent;
+    private bool CanPasteAudio() => audioClipboard.HasContent && !IsSessionBusy &&
+        ActiveSession is { } target && (ActiveEditState is { } state
+            ? CanUseEditHistory() && (HasAudio || !state.HasAudio)
+            : TimelineClipboard.IsBlank(target));
 
     [RelayCommand(CanExecute = nameof(CanEditSelection))]
     private void CopyAudio() => RunClipboardEdit("Copy");
@@ -32,8 +34,8 @@ public partial class MainViewModel
         if (Keyboard.FocusedElement is TextBoxBase or PasswordBox || !CanPasteAudio()) return;
         var state = ActiveEditState;
         var destination = ActiveSession;
-        if (state == null || destination == null) return;
-        if (audioClipboard.CanPaste(state)) { RunClipboardEdit("Paste"); return; }
+        if (destination == null) return;
+        if (state != null && audioClipboard.CanPaste(state)) { RunClipboardEdit("Paste"); return; }
         var source = Sessions.Concat(ClosedSessions).FirstOrDefault(s => s.Id == audioClipboard.SourceSessionId);
         if (source == null) { StatusMessage = "Copy audio again before pasting."; return; }
         var range = GetEditingSelection();
@@ -42,6 +44,24 @@ public partial class MainViewModel
         {
             IsProjectBusy = true;
             StatusMessage = "Copying audio to this recording...";
+            if (state == null)
+            {
+                try { await audioClipboard.PasteIntoBlankAsync(source, destination); }
+                finally
+                {
+                    if (destination.FrameCount > 0)
+                    {
+                        sessionStorage.SaveMetadata(destination);
+                        if (ActiveSession == destination)
+                        {
+                            InitialiseSessionEditing();
+                            RestoreWorkspaceState();
+                            AudioChanged?.Invoke(this, EventArgs.Empty);
+                        }
+                    }
+                }
+                return;
+            }
             await audioClipboard.PasteFromAsync(source, destination, state, range, cursor);
             if (ActiveSession == destination && ActiveEditState == state)
             {

@@ -17,17 +17,19 @@ internal static class ClipFiles
         owner == id ? path : Path.Combine(Path.GetDirectoryName(path)!, Name(id));
 
     internal static void Render(AudioTimeline clip, Guid source, string path, string output,
-        int channels, CancellationToken token)
+        int channels, int rate, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        long bytes = checked(clip.TotalFrames * channels * sizeof(float));
+        long bytes = checked(ClipResampler.Length(clip.TotalFrames, clip.SampleRate, rate) * channels * sizeof(float));
         var drive = new DriveInfo(Path.GetPathRoot(output)!);
         if (drive.AvailableFreeSpace < bytes) throw new IOException("Insufficient disk space for the pasted audio.");
         using var reader = new AudioTimelineReader(clip, id => Resolve(path, source, id));
         var input = new float[16384 * clip.Channels];
         var converted = new float[16384 * channels];
         using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        while (!reader.EndOfStream)
+        if (rate != clip.SampleRate)
+            ClipResampler.Write(reader, file, channels, rate, token);
+        else while (!reader.EndOfStream)
         {
             token.ThrowIfCancellationRequested();
             int n = reader.Read(input.AsSpan());
