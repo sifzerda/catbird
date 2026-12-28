@@ -8,6 +8,7 @@ namespace Catbird.Services.Audio;
 public sealed class AudioFileWriter : IDisposable
 {
     private readonly FileStream stream;
+    public RecordingDiagnosticsService Diagnostics { get; } = new();
 
     private readonly Stopwatch checkpointTimer = Stopwatch.StartNew();
 
@@ -44,6 +45,8 @@ public sealed class AudioFileWriter : IDisposable
 
     // Write interleaved audio samples
 
+    // Write interleaved audio samples and measure performance
+
     public void Write(ReadOnlySpan<float> samples)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
@@ -57,6 +60,8 @@ public sealed class AudioFileWriter : IDisposable
 
         ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(samples);
 
+        long startTimestamp = Stopwatch.GetTimestamp();
+
         stream.Write(bytes);
 
         FramesWritten += samples.Length / Format.Channels;
@@ -69,6 +74,11 @@ public sealed class AudioFileWriter : IDisposable
 
             checkpointTimer.Restart();
         }
+
+        long elapsedTicks = Stopwatch.GetTimestamp() - startTimestamp;
+
+        Diagnostics.RegisterWrite(
+            elapsedTicks, FramesWritten, BytesWritten);
     }
 
     // Manually flush buffered audio

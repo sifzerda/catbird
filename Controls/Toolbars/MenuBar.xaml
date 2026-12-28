@@ -257,6 +257,12 @@
               Command="{Binding GenerateTestAudioCommand}"
               CommandParameter="7200"/>
 
+                    <Separator/>
+
+                    <MenuItem Header="Recording Diagnostics..."
+          Command="{Binding ShowRecordingDiagnosticsCommand}"
+          InputGestureText="Ctrl+Shift+D"/>
+
                 </MenuItem>
 
                 <!-- Help -->

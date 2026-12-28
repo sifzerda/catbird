@@ -177,6 +177,8 @@ public partial class MainViewModel
             {
                 using var writer = audioStorageService.CreateWriter(session);
 
+                RegisterRecordingDiagnostics(session, writer.Diagnostics);
+
                 await recorder.RecordAsync(device, session, writer, cancellation.Token);
             });
 

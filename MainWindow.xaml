@@ -21,6 +21,8 @@
 
         <KeyBinding Key="A" Modifiers="Control+Shift" Command="{Binding AnalyseAudioCommand}"/>
 
+        <KeyBinding Key="D" Modifiers="Control+Shift" Command="{Binding ShowRecordingDiagnosticsCommand}"/>
+
         <KeyBinding Key="P" Command="{Binding PauseRecordingCommand}"/>
 
         <KeyBinding Key="R" Command="{Binding RecordCommand}"/>
