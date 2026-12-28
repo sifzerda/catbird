@@ -14,6 +14,12 @@ public partial class MainViewModel
     private bool CanEditSelection() => CanUseEditHistory() && HasAudio &&
         ActiveEditState?.HasAudio == true && HasSelection && !GetEditingSelection().IsEmpty;
 
+    private bool CanTrimAudio() => CanEditSelection() && ActiveEditState is { } state &&
+        GetEditingSelection().FrameCount < state.FrameCount;
+
+    [RelayCommand(CanExecute = nameof(CanTrimAudio))]
+    private void TrimAudio() => RunClipboardEdit("Trim");
+
     private bool CanPasteAudio() => audioClipboard.HasContent && !IsSessionBusy &&
         ActiveSession is { } target && (ActiveEditState is { } state
             ? CanUseEditHistory() && (HasAudio || !state.HasAudio)
@@ -92,6 +98,10 @@ public partial class MainViewModel
         {
             switch (operation)
             {
+                case "Trim":
+                    if (!TimelineClipboard.TrimToSelection(state, range, cursor)) return;
+                    FitToWindow();
+                    break;
                 case "Copy":
                     audioClipboard.Copy(state, range);
                     StatusMessage = $"Copied {audioClipboard.FrameCount:N0} frames to the Catbird clipboard";
@@ -118,6 +128,7 @@ public partial class MainViewModel
 
     private void RefreshClipboardCommands()
     {
+        TrimAudioCommand.NotifyCanExecuteChanged();
         CopyAudioCommand.NotifyCanExecuteChanged();
         CutAudioCommand.NotifyCanExecuteChanged();
         PasteAudioCommand.NotifyCanExecuteChanged();

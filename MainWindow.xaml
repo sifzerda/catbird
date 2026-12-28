@@ -60,6 +60,8 @@
         <KeyBinding Key="V" Modifiers="Control" Command="{Binding PasteAudioCommand}"/>
         <KeyBinding Key="Delete" Command="{Binding DeleteAudioCommand}"/>
 
+        <KeyBinding Key="T" Modifiers="Control" Command="{Binding TrimAudioCommand}"/>
+
         <!-- Editing history -->
 
         <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoEditCommand}"/>

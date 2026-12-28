@@ -160,9 +160,9 @@
                               Command="{Binding ClearSelectionCommand}"
                               IsEnabled="{Binding HasSelection}"/>
 
-                    <MenuItem Header="Trim Selection"
+                    <MenuItem Header="Trim to Selection"
                               InputGestureText="Ctrl+T"
-                              IsEnabled="False"/>
+                              Command="{Binding TrimAudioCommand}"/>
 
                 </MenuItem>
 

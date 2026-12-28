@@ -142,6 +142,17 @@ public sealed class TimelineClipboard
             target.StartFrame, "Paste");
     }
 
+    // Keep a slice of the timeline without replacing the clipboard or rewriting PCM.
+    public static bool TrimToSelection(SessionEditState state, AudioEditRange range, long cursor)
+    {
+        var source = state.Timeline;
+        source.ValidateRange(range);
+        if (range.IsEmpty || range.FrameCount == source.TotalFrames) return false;
+        var next = source.Slice(range);
+        Commit(state, range, cursor, next, new AudioEditRange(0, 0), 0, "Trim to Selection");
+        return true;
+    }
+
     private static void Commit(SessionEditState state, AudioEditRange before, long cursor,
         AudioTimeline next, AudioEditRange after, long position, string label)
     {

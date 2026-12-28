@@ -147,7 +147,7 @@
 
                 <Button Style="{StaticResource EditButton}"
                         ToolTip="Trim to Selection (Ctrl+T)"
-                        IsEnabled="False">
+                        Command="{Binding TrimAudioCommand}">
 
                     <md:PackIcon Kind="Crop"/>
 
