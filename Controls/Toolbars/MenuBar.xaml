@@ -208,6 +208,8 @@
           Command="{Binding RefreshDevicesCommand}"
           IsEnabled="{Binding CanChangeDevices}"/>
 
+                    <MenuItem Header="Metronome..." Command="{Binding OpenMetronomeCommand}"/>
+
                     <MenuItem Header="Recording Names..."
                               Command="{Binding ConfigureRecordingNamesCommand}"/>
 

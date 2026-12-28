@@ -59,6 +59,7 @@ public partial class MainViewModel
         int storageCheckCounter = 0;
         int checkpointCheckCounter = 0;
         var stopState = new RecordingStopState();
+        var click = metronome is { FollowRecord: true } ? metronome : null;
 
         try
         {
@@ -67,7 +68,7 @@ public partial class MainViewModel
             ResetRecordingCheckpoints();
 
             recordingCancellation = cancellation;
-            activeRecorder = recorder;
+
             activeRecordingDevice = device;
             recordingStopState = stopState;
 
@@ -79,6 +80,29 @@ public partial class MainViewModel
             PauseRecordingCommand.NotifyCanExecuteChanged();
             RefreshTransportCommands();
 
+            if (click != null)
+            {
+                try
+                {
+                    await click.StartLinkedAsync(cancellation.Token, text => StatusMessage = text);
+                    cancellation.Token.ThrowIfCancellationRequested();
+                }
+                catch (OperationCanceledException)
+                {
+                    StatusMessage = "Count-in cancelled";
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    click.EndLinked();
+                    StatusMessage = "Recording did not start";
+                    MessageBox.Show(ex.Message, "Catbird - Metronome", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+            activeRecorder = recorder;
+            PauseRecordingCommand.NotifyCanExecuteChanged();
+            RefreshTransportCommands();
             SaveWorkspaceState();
 
             // Create an independent recording session
@@ -184,6 +208,7 @@ public partial class MainViewModel
                 await recorder.RecordAsync(device, session, writer, cancellation.Token);
             });
 
+            click?.EndLinked();
             timer.Stop();
 
             // The recording queue has finished writing pending audio
@@ -235,6 +260,7 @@ public partial class MainViewModel
 
         catch (RecordingDeviceException ex) when (session != null)
         {
+            click?.EndLinked();
             timer.Stop();
 
             recordingCancellation = null;
@@ -247,6 +273,7 @@ public partial class MainViewModel
 
         catch (Exception ex)
         {
+            click?.EndLinked();
             timer.Stop();
 
             if (session != null &&
@@ -264,6 +291,7 @@ public partial class MainViewModel
         }
         finally
         {
+            click?.EndLinked();
             timer.Stop();
 
             UpdateRecordingMeters(recorder.LevelMeter);
@@ -322,6 +350,7 @@ public partial class MainViewModel
         };
 
         cancellation.Cancel();
+        metronome?.EndLinked();
 
         StopCommand.NotifyCanExecuteChanged();
         PauseRecordingCommand.NotifyCanExecuteChanged();

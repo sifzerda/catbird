@@ -42,6 +42,7 @@ public partial class MainViewModel
             return;
 
         activeRecorder.PauseController.Pause();
+        metronome?.PauseLinked(true);
 
         IsPaused = true;
 
@@ -64,6 +65,7 @@ public partial class MainViewModel
         activeRecorder.LevelMeter.Read();
 
         activeRecorder.PauseController.Resume();
+        metronome?.PauseLinked(false);
 
         IsPaused = false;
 
