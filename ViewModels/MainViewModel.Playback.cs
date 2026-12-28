@@ -90,7 +90,7 @@ public partial class MainViewModel
                !ActiveSession.IsDemo &&
                !ActiveSession.RequiresRecovery &&
                ActiveEditState?.HasAudio != false &&
-               SelectedPlaybackDevice != null;
+               SelectedPlaybackDevice is { } output && MmePcmProvider.Supports(output);
     }
 
     // Play the selection or continue from the cursor
@@ -136,10 +136,10 @@ public partial class MainViewModel
             if (session == null || device == null)
                 return;
 
-            if (device.Host != AudioHostType.Wasapi)
+            if (!MmePcmProvider.Supports(device))
             {
                 MessageBox.Show(
-                    "Select Windows WASAPI for playback.",
+                    "Select a WASAPI or MME output for playback.",
                     "Catbird - Playback",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);

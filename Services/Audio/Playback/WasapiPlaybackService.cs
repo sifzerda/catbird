@@ -8,11 +8,12 @@ namespace Catbird.Services.Audio.Playback;
 
 public sealed class WasapiPlaybackService : IDisposable
 {
-    private readonly MMDeviceEnumerator enumerator = new();
+    private MMDeviceEnumerator? enumerator;
 
     private MMDevice? endpoint;
 
-    private WasapiPlayer? player;
+    private IWavePlayer? player;
+    private const int MmeLatencyMs = 120;
 
     private SessionWaveProvider? provider;
 
@@ -44,7 +45,12 @@ public sealed class WasapiPlaybackService : IDisposable
 
     // Estimated audio waiting in the playback device
 
-    public TimeSpan PlaybackLatency => player?.CurrentLatency ?? TimeSpan.Zero;
+    public TimeSpan PlaybackLatency => player switch
+    {
+        WasapiPlayer wasapi => wasapi.CurrentLatency,
+        WaveOut => TimeSpan.FromMilliseconds(MmeLatencyMs),
+        _ => TimeSpan.Zero
+    };
 
 
     // Estimate the audible position, including loop boundaries
@@ -152,30 +158,46 @@ public sealed class WasapiPlaybackService : IDisposable
         if (State != AudioPlaybackState.Stopped)
             throw new InvalidOperationException("Stop playback before loading another recording.");
 
-        if (device.Host != AudioHostType.Wasapi || !device.IsOutput)
+        if (!MmePcmProvider.Supports(device))
         {
-            throw new InvalidOperationException("Select a Windows WASAPI playback device.");
+            throw new InvalidOperationException("Select a WASAPI or MME playback device.");
         }
 
         ReleasePlaybackResources();
 
         try
         {
-            endpoint = enumerator.GetDevice(device.Id);
-
             provider = new SessionWaveProvider(session, timeline)
             {
                 Volume = volume,
                 LoopEnabled = loopEnabled
             };
 
-            player = new WasapiPlayerBuilder()
-                .WithDevice(endpoint)
-                .Build();
+            IWaveProvider output = provider;
+            if (device.Host == AudioHostType.MME)
+            {
+                int index = device.DeviceNumber.GetValueOrDefault(-1);
+                if (index < 0 || index >= WaveOut.DeviceCount ||
+                    !string.Equals(WaveOut.GetCapabilities(index).ProductName, device.Name, StringComparison.Ordinal))
+                    throw new InvalidOperationException("The MME output changed. Refresh audio devices and select the output again.");
+
+                player = new WaveOut { DeviceNumber = index, BufferMilliseconds = MmeLatencyMs / 3, NumberOfBuffers = 3 };
+                output = new MmePcmProvider(provider);
+            }
+            else
+            {
+                enumerator = new MMDeviceEnumerator();
+                endpoint = enumerator.GetDevice(device.Id);
+                player = new WasapiPlayerBuilder().WithDevice(endpoint).Build();
+            }
 
             player.PlaybackStopped += Player_PlaybackStopped;
-
-            player.Init(provider);
+            try { player.Init(output); }
+            catch (Exception ex) when (device.Host == AudioHostType.MME)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot open {device.Name} via MME at {provider.SampleRate:N0} Hz. Try WASAPI. {ex.Message}", ex);
+            }
 
             State = AudioPlaybackState.Stopped;
         }
@@ -369,6 +391,8 @@ public sealed class WasapiPlaybackService : IDisposable
 
         endpoint?.Dispose();
         endpoint = null;
+        enumerator?.Dispose();
+        enumerator = null;
 
         pausedPosition = TimeSpan.Zero;
 
@@ -384,6 +408,6 @@ public sealed class WasapiPlaybackService : IDisposable
 
         ReleasePlaybackResources();
 
-        enumerator.Dispose();
+
     }
 }
