@@ -76,9 +76,7 @@ public partial class MainViewModel
 
             IsPaused = false;
 
-            StopCommand.NotifyCanExecuteChanged();
-            PauseRecordingCommand.NotifyCanExecuteChanged();
-            RefreshTransportCommands();
+            RefreshRecordingCommands();
 
             if (click != null)
             {
@@ -222,11 +220,7 @@ public partial class MainViewModel
 
             StatusMessage = "Finalising recording...";
 
-            session.FrameCount = audioStorageService.GetFrameCount(session);
-
-            if (audioStorageService.GetIncompleteBytes(session) != 0)
-                throw new InvalidDataException("Incomplete audio data detected.");
-
+            session.FrameCount = audioStorageService.ValidateRecording(session);
             session.IsRecording = false;
             session.HasUnsavedChanges = session.FrameCount > 0;
 
@@ -268,9 +262,7 @@ public partial class MainViewModel
 
             recordingCancellation = null;
 
-            StopCommand.NotifyCanExecuteChanged();
-            PauseRecordingCommand.NotifyCanExecuteChanged();
-            RefreshTransportCommands();
+            RefreshRecordingCommands();
             HandleRecordingInterruption(session, ex);
         }
 
@@ -356,8 +348,6 @@ public partial class MainViewModel
         cancellation.Cancel();
         metronome?.EndLinked();
 
-        StopCommand.NotifyCanExecuteChanged();
-        PauseRecordingCommand.NotifyCanExecuteChanged();
-        RefreshTransportCommands();
+        RefreshRecordingCommands();
     }
 }

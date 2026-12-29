@@ -37,10 +37,6 @@ public sealed class WasapiPlaybackService : IDisposable
 
     public TimeSpan RangeDuration => provider?.RangeDuration ?? TimeSpan.Zero;
 
-    public bool HasPlaybackRange => provider != null && (provider.StartFrame > 0 || provider.EndFrame < provider.TotalFrames);
-
-    public TimeSpan SourcePosition => provider?.Position ?? TimeSpan.Zero;
-
     private TimeSpan pausedPosition;
 
     // Estimated audio waiting in the playback device

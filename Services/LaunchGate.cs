@@ -1,5 +1,3 @@
-using System.Threading;
-
 namespace Catbird.Services;
 
 // The named event is both the instance marker and the activation signal.

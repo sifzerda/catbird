@@ -65,15 +65,6 @@ public sealed class AudioFileReader : IDisposable
         return framesToRead;
     }
 
-    // Read audio starting at a particular timestamp
-
-    public int ReadAtTime(TimeSpan position, Span<float> destination)
-    {
-        long startFrame = Format.GetFrameCount(position);
-
-        return ReadFrames(startFrame, destination);
-    }
-
     // Release file handle
 
     public void Dispose()

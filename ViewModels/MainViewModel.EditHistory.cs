@@ -35,58 +35,26 @@ public partial class MainViewModel
                !IsSessionBusy;
     }
 
-    private bool CanUndoEdit()
-    {
-        return CanUseEditHistory() &&
-               ActiveEditState?.CanUndo == true;
-    }
-
-    private bool CanRedoEdit()
-    {
-        return CanUseEditHistory() &&
-               ActiveEditState?.CanRedo == true;
-    }
-
-    // Undo the previous operation
+    private bool CanUndoEdit() => CanUseEditHistory() && ActiveEditState?.CanUndo == true;
+    private bool CanRedoEdit() => CanUseEditHistory() && ActiveEditState?.CanRedo == true;
 
     [RelayCommand(CanExecute = nameof(CanUndoEdit))]
-    private void UndoEdit()
-    {
-        if (!CanUndoEdit() || ActiveEditState == null)
-            return;
-
-        var state = ActiveEditState;
-
-        string description =
-            state.History.UndoDescription ?? "Edit";
-
-        if (!state.Undo())
-            return;
-
-        RestoreEditSnapshot(state);
-
-        StatusMessage = $"Undid {description}";
-    }
-
-    // Restore an undone operation
+    private void UndoEdit() => MoveEditHistory(redo: false);
 
     [RelayCommand(CanExecute = nameof(CanRedoEdit))]
-    private void RedoEdit()
+    private void RedoEdit() => MoveEditHistory(redo: true);
+
+    private void MoveEditHistory(bool redo)
     {
-        if (!CanRedoEdit() || ActiveEditState == null)
+        if (!(redo ? CanRedoEdit() : CanUndoEdit()) || ActiveEditState is not { } state)
             return;
 
-        var state = ActiveEditState;
-
-        string description =
-            state.History.RedoDescription ?? "Edit";
-
-        if (!state.Redo())
-            return;
+        string description = (redo ? state.History.RedoDescription : state.History.UndoDescription) ?? "Edit";
+        bool changed = redo ? state.Redo() : state.Undo();
+        if (!changed) return;
 
         RestoreEditSnapshot(state);
-
-        StatusMessage = $"Redid {description}";
+        StatusMessage = redo ? $"Redid {description}" : $"Undid {description}";
     }
 
     // Restore cursor, selection and timeline information

@@ -18,7 +18,7 @@ public partial class MainViewModel
         GetEditingSelection().FrameCount < state.FrameCount;
 
     [RelayCommand(CanExecute = nameof(CanTrimAudio))]
-    private void TrimAudio() => RunClipboardEdit("Trim");
+    private void TrimAudio() => RunClipboardEdit(ClipboardOperation.Trim);
 
     private bool CanPasteAudio() => audioClipboard.HasContent && !IsSessionBusy &&
         ActiveSession is { } target && (ActiveEditState is { } state
@@ -26,13 +26,13 @@ public partial class MainViewModel
             : TimelineClipboard.IsBlank(target));
 
     [RelayCommand(CanExecute = nameof(CanEditSelection))]
-    private void CopyAudio() => RunClipboardEdit("Copy");
+    private void CopyAudio() => RunClipboardEdit(ClipboardOperation.Copy);
 
     [RelayCommand(CanExecute = nameof(CanEditSelection))]
-    private void CutAudio() => RunClipboardEdit("Cut");
+    private void CutAudio() => RunClipboardEdit(ClipboardOperation.Cut);
 
     [RelayCommand(CanExecute = nameof(CanEditSelection))]
-    private void DeleteAudio() => RunClipboardEdit("Delete");
+    private void DeleteAudio() => RunClipboardEdit(ClipboardOperation.Delete);
 
     [RelayCommand(CanExecute = nameof(CanPasteAudio))]
     private async Task PasteAudioAsync()
@@ -41,7 +41,7 @@ public partial class MainViewModel
         var state = ActiveEditState;
         var destination = ActiveSession;
         if (destination == null) return;
-        if (state != null && audioClipboard.CanPaste(state)) { RunClipboardEdit("Paste"); return; }
+        if (state != null && audioClipboard.CanPaste(state)) { RunClipboardEdit(ClipboardOperation.Paste); return; }
         var source = Sessions.Concat(ClosedSessions).FirstOrDefault(s => s.Id == audioClipboard.SourceSessionId);
         if (source == null) { StatusMessage = "Copy audio again before pasting."; return; }
         var range = GetEditingSelection();
@@ -87,30 +87,32 @@ public partial class MainViewModel
         }
     }
 
-    private void RunClipboardEdit(string operation)
+    private enum ClipboardOperation { Trim, Copy, Cut, Delete, Paste }
+
+    private void RunClipboardEdit(ClipboardOperation operation)
     {
         if (Keyboard.FocusedElement is TextBoxBase or PasswordBox) return;
         var state = ActiveEditState;
-        if (state == null || !(operation == "Paste" ? CanPasteAudio() : CanEditSelection())) return;
+        if (state == null || !(operation == ClipboardOperation.Paste ? CanPasteAudio() : CanEditSelection())) return;
         var range = GetEditingSelection();
         long cursor = GetEditingCursorFrame();
         try
         {
             switch (operation)
             {
-                case "Trim":
+                case ClipboardOperation.Trim:
                     if (!TimelineClipboard.TrimToSelection(state, range, cursor)) return;
                     FitToWindow();
                     break;
-                case "Copy":
+                case ClipboardOperation.Copy:
                     audioClipboard.Copy(state, range);
                     StatusMessage = $"Copied {audioClipboard.FrameCount:N0} frames to the Catbird clipboard";
                     return;
-                case "Cut":
-                case "Delete":
-                    audioClipboard.Remove(state, range, cursor, operation == "Cut");
+                case ClipboardOperation.Cut:
+                case ClipboardOperation.Delete:
+                    audioClipboard.Remove(state, range, cursor, operation == ClipboardOperation.Cut);
                     break;
-                case "Paste":
+                case ClipboardOperation.Paste:
                     audioClipboard.Paste(state, range, cursor);
                     break;
                 default:

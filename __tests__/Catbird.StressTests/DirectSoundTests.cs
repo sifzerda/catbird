@@ -9,6 +9,15 @@ internal static partial class Program
 {
     private static void RunDirectSoundTests()
     {
+        Run("Audio host catalogue is shared and read-only", () =>
+        {
+            var hosts = new AudioHostService().GetAvailableHosts();
+            Check(ReferenceEquals(hosts, new AudioHostService().GetAvailableHosts()), "Host list rebuilt");
+            Check(hosts is IList<AudioHostInfo> { IsReadOnly: true }, "Mutable host list");
+            Check(hosts.All(h => h.IsAvailable) && hosts.Select(h => h.Type).SequenceEqual(
+                new[] { AudioHostType.Wasapi, AudioHostType.MME, AudioHostType.DirectSound, AudioHostType.Asio }),
+                "Unexpected host order or availability");
+        });
         Run("DirectSound host and recording factory", () =>
         {
             var device = new AudioDeviceInfo { Id = Guid.NewGuid().ToString(), Name = "Test",

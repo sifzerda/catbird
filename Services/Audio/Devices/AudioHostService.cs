@@ -61,18 +61,8 @@ public sealed class AudioHostService
         }
     ];
 
-    public IReadOnlyList<AudioHostInfo> GetHosts()
-    {
-        return Hosts;
-    }
+    private static readonly IReadOnlyList<AudioHostInfo> AvailableHosts =
+        Array.AsReadOnly(Hosts.Where(host => host.IsAvailable).ToArray());
 
-    public IReadOnlyList<AudioHostInfo> GetAvailableHosts()
-    {
-        return Hosts.Where(host => host.IsAvailable).ToArray();
-    }
-
-    public AudioHostInfo GetDefaultHost()
-    {
-        return Hosts.First(host => host.Type == AudioHostType.Wasapi);
-    }
+    public IReadOnlyList<AudioHostInfo> GetAvailableHosts() => AvailableHosts;
 }
