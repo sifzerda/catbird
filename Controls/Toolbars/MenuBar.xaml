@@ -223,6 +223,9 @@
                               InputGestureText="Ctrl+T"
                               Command="{Binding TrimAudioCommand}"/>
 
+                    <Separator/>
+                    <MenuItem Header="Preferences..." InputGestureText="Ctrl+,"
+                              Command="{Binding OpenPreferencesCommand}"/>
                 </MenuItem>
 
                 <!-- View -->
@@ -393,8 +396,8 @@
                 <!-- Settings -->
 
                 <Button Style="{StaticResource IconButton}"
-            ToolTip="Settings"
-            IsEnabled="False">
+            ToolTip="Preferences (Ctrl+,)" AutomationProperties.Name="Preferences"
+            Command="{Binding OpenPreferencesCommand}">
 
                     <md:PackIcon Kind="Cog"
                      Width="19"

@@ -9,6 +9,8 @@ public sealed class ApplicationSettings
     public AudioHostType SelectedAudioHost { get; set; }
         = AudioHostType.Wasapi;
 
+    public bool LoopPlayback { get; set; }
+
     public double PlaybackVolume { get; set; } = 1.0;
 
     public Dictionary<AudioHostType, AudioHostPreferences> AudioPreferences

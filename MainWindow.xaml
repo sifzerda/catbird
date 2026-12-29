@@ -25,6 +25,7 @@
     <!-- Keyboard shortcuts -->
 
     <Window.InputBindings>
+        <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding OpenPreferencesCommand}"/>
         <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportAudioCommand}"/>
         <KeyBinding Key="E" Modifiers="Control+Alt" Command="{Binding ExportSelectionCommand}"/>
 

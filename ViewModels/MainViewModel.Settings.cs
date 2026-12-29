@@ -27,6 +27,7 @@ public partial class MainViewModel
         settings = settingsService.Load();
 
         Volume = settings.PlaybackVolume;
+        IsLoopEnabled = settings.LoopPlayback;
 
         recordingPreferences.Clear();
         playbackPreferences.Clear();
@@ -59,6 +60,7 @@ public partial class MainViewModel
             settings.SelectedAudioHost = SelectedAudioHost.Type;
 
         settings.PlaybackVolume = Volume;
+        settings.LoopPlayback = IsLoopEnabled;
 
         foreach (var host in audioHostService.GetAvailableHosts())
         {

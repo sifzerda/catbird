@@ -80,6 +80,7 @@ internal static partial class Program
             RunDirectSoundTests();
             RunAsioInputTests();
             RunMetronomeTests();
+            RunPreferencesTests();
 
             // Editing-aware audio analysis
 
