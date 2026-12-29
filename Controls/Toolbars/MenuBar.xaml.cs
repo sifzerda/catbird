@@ -68,6 +68,35 @@ public partial class MenuBar : UserControl
         Window.GetWindow(this)?.Close();
     }
 
+    private void DiagnosticReport_Click(object sender, RoutedEventArgs e)
+    {
+        var owner = Window.GetWindow(this);
+        if (owner == null) return;
+        try
+        {
+            string report = global::Catbird.Services.DiagnosticLog.Local.Report();
+            if (global::Catbird.Views.CatbirdDialog.ShowMessage(owner,
+                "Save this report as a local text file? Nothing is uploaded.\n\n" + report,
+                "Catbird - Diagnostic Report", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            var picker = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Save Diagnostic Report", Filter = "Text file (*.txt)|*.txt",
+                DefaultExt = ".txt", FileName = $"Catbird-Diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
+                OverwritePrompt = true
+            };
+            if (picker.ShowDialog(owner) != true) return;
+            if (!string.Equals(System.IO.Path.GetExtension(picker.FileName), ".txt", StringComparison.OrdinalIgnoreCase))
+                throw new System.IO.IOException("Choose a filename ending in .txt.");
+            global::Catbird.Services.PreferenceFile.Save(picker.FileName, report);
+        }
+        catch (Exception ex)
+        {
+            global::Catbird.Views.CatbirdDialog.ShowMessage(owner, ex.Message, "Catbird - Diagnostic Report",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void About_Click(object sender, RoutedEventArgs e)
     {
         global::Catbird.Views.CatbirdDialog.ShowMessage(

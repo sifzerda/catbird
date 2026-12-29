@@ -255,12 +255,14 @@ public partial class MainViewModel
             if (stopState.Reason is RecordingStopReason.InsufficientStorage
                 or RecordingStopReason.StorageError)
             {
+                global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.RecordingStorage);
                 global::Catbird.Views.CatbirdDialog.ShowMessage(stopState.Message, "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
         catch (RecordingDeviceException ex) when (session != null)
         {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.RecordingDevice, ex);
             click?.EndLinked();
             timer.Stop();
 
@@ -274,6 +276,7 @@ public partial class MainViewModel
 
         catch (Exception ex)
         {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.Recording, ex);
             click?.EndLinked();
             timer.Stop();
 

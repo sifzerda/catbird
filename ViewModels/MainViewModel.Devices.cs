@@ -196,6 +196,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.DeviceDiscovery, ex);
             RecordingDevices = Array.Empty<AudioDeviceInfo>();
             PlaybackDevices = Array.Empty<AudioDeviceInfo>();
 

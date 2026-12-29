@@ -363,6 +363,8 @@
                     <MenuItem Header="Keyboard Shortcuts"
                               IsEnabled="False"/>
 
+                    <MenuItem Header="Diagnostic Report..." Click="DiagnosticReport_Click"/>
+
                     <MenuItem Header="About Catbird"
                               Click="About_Click"/>
 

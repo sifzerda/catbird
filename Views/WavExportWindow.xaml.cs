@@ -243,7 +243,11 @@ public partial class WavExportWindow : Window
             }
         }
         catch (OperationCanceledException) { Feedback.Text = "Export cancelled."; }
-        catch (Exception ex) { Feedback.Text = $"Export failed. {ex.Message}"; }
+        catch (Exception ex)
+        {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.Export, ex);
+            Feedback.Text = $"Export failed. {ex.Message}";
+        }
         finally
         {
             operation = null;

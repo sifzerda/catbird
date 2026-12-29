@@ -119,6 +119,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.SaveProject, ex);
             StatusMessage = "Unable to save project";
 
             global::Catbird.Views.CatbirdDialog.ShowMessage(
@@ -176,6 +177,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.OpenProject, ex);
             StatusMessage = "Unable to open project";
 
             global::Catbird.Views.CatbirdDialog.ShowMessage(

@@ -356,6 +356,7 @@ public partial class MainViewModel
 
         if (e.Exception != null)
         {
+            global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.Playback, e.Exception);
             StatusMessage = "Playback interrupted";
 
             global::Catbird.Views.CatbirdDialog.ShowMessage(
@@ -390,6 +391,7 @@ public partial class MainViewModel
 
     private void HandlePlaybackError(Exception ex)
     {
+        global::Catbird.Services.DiagnosticLog.Local.Write(global::Catbird.Services.DiagnosticEvent.Playback, ex);
         ClearSeekingState();
         ClearSelectionPlayback();
         StopPlaybackPositionTimer();
