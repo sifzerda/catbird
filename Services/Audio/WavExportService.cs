@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-using System.Diagnostics;
 using System.IO;
 using Catbird.Models;
 using Catbird.Models.Editing;
@@ -53,7 +51,7 @@ public static class WavExportService
                 {
                     created = true;
                     WriteHeader(file, timeline, layout, encoding);
-                    over = WriteSamples(reader, file, encoding, progress, cancellationToken);
+                    over = ExportSampleWriter.Write(reader, file, encoding, progress, cancellationToken);
                     if ((layout.DataBytes & 1) != 0) file.WriteByte(0);
                     if (file.Position != layout.FileBytes) throw new InvalidDataException("Incomplete WAV output.");
                     file.Flush(true);
@@ -104,44 +102,5 @@ public static class WavExportService
         }
         writer.Write("data"u8);
         writer.Write(layout.Rf64 ? uint.MaxValue : checked((uint)layout.DataBytes));
-    }
-
-    internal static long WriteSamples(AudioTimelineReader reader, Stream file, WavEncoding encoding,
-        IProgress<int>? progress, CancellationToken token)
-    {
-        var samples = new float[32768];
-        int bytes = (int)encoding / 8;
-        var data = new byte[samples.Length * bytes];
-        int scale = bytes == 2 ? 32768 : 8388608;
-        long over = 0;
-        var timer = Stopwatch.StartNew();
-        while (!reader.EndOfStream)
-        {
-            token.ThrowIfCancellationRequested();
-            int n = reader.Read(samples.AsSpan());
-            if (n == 0) throw new EndOfStreamException("Audio ended before the last frame.");
-            for (int i = 0, j = 0; i < n; i++, j += bytes)
-            {
-                float sample = samples[i];
-                if (!float.IsFinite(sample)) throw new InvalidDataException("Invalid audio sample.");
-                if (Math.Abs(sample) > 1) over++;
-                if (bytes == 4)
-                {
-                    BinaryPrimitives.WriteSingleLittleEndian(data.AsSpan(j, 4), sample);
-                    continue;
-                }
-                int value = Math.Clamp((int)Math.Round(Math.Clamp(sample, -1f, 1f) * scale), -scale, scale - 1);
-                data[j] = unchecked((byte)value);
-                data[j + 1] = unchecked((byte)(value >> 8));
-                if (bytes == 3) data[j + 2] = unchecked((byte)(value >> 16));
-            }
-            file.Write(data, 0, n * bytes);
-            if (timer.ElapsedMilliseconds >= 100)
-            {
-                progress?.Report(Math.Min(99, (int)(100.0 * reader.PositionFrames / reader.TotalFrames)));
-                timer.Restart();
-            }
-        }
-        return over;
     }
 }

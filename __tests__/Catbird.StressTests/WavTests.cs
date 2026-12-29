@@ -62,6 +62,41 @@ internal static partial class Program
             throw new InvalidOperationException("Overwrote a directory");
         });
 
+        foreach (var format in new[] { WavEncoding.Pcm16, WavEncoding.Pcm24, WavEncoding.Float32 })
+        {
+            Run($"WAV {format} full block and short tail", () =>
+            {
+                const int frames = 16385;
+                var meta = new RecordingSessionMetadata { FrameCount = frames, Channels = 2, SampleRate = 48000 };
+                var dir = Directory.CreateDirectory(Path.Combine(TestDirectory, meta.Id.ToString("N")));
+                var s = new RecordingSession(meta, dir.FullName);
+                var samples = new float[frames * 2];
+                samples[^4] = .5f;
+                samples[^3] = -.5f;
+                samples[^2] = 1.25f;
+                samples[^1] = -1.25f;
+                using (var writer = new AudioFileWriter(s.AudioPath, new AudioFormat(48000, 2)))
+                    writer.Write(samples);
+                var result = Render(s, Source(s), format);
+                int width = (int)format / 8;
+                int header = width == 4 ? 58 : 44;
+                Check(result.Length == header + samples.Length * width, "Incorrect final block size");
+                using var expected = new MemoryStream();
+                using var binary = new BinaryWriter(expected);
+                foreach (float sample in samples)
+                {
+                    if (width == 4) binary.Write(sample);
+                    else
+                    {
+                        int scale = 1 << (width * 8 - 1);
+                        int value = Math.Clamp((int)(sample * scale), -scale, scale - 1);
+                        binary.Write(BitConverter.GetBytes(value), 0, width);
+                    }
+                }
+                Check(result.AsSpan(header).SequenceEqual(expected.ToArray()), "PCM mismatch at block boundary");
+            });
+        }
+
         Run("WAV 16-bit stereo ordering and signed endpoints", () =>
         {
             var meta = new RecordingSessionMetadata { FrameCount = 2, Channels = 2, SampleRate = 44100 };

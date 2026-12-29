@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using Catbird.Models;
 using Catbird.Models.Editing;
 using Catbird.Services.Audio.Editing;
@@ -91,9 +90,8 @@ internal static class FfmpegExport
             {
                 using var input = process.StandardInput;
                 var pipe = input.BaseStream;
-                over = flac.HasValue
-                    ? WavExportService.WriteSamples(reader, pipe, flac.Value, progress, token)
-                    : WriteFloat(reader, pipe, progress, token);
+                over = ExportSampleWriter.Write(reader, pipe, flac ?? WavEncoding.Float32,
+                    progress, token, clampFloat: !flac.HasValue);
             }
             catch (IOException ex) { pipeFailure = ex; }
             process.WaitForExit();
@@ -110,32 +108,5 @@ internal static class FfmpegExport
             Stop();
             process.WaitForExit();
         }
-    }
-
-    private static long WriteFloat(AudioTimelineReader reader, Stream pipe, IProgress<int>? progress,
-        CancellationToken token)
-    {
-        long over = 0;
-        var samples = new float[32768];
-        var timer = Stopwatch.StartNew();
-        while (!reader.EndOfStream)
-        {
-            token.ThrowIfCancellationRequested();
-            int n = reader.Read(samples.AsSpan());
-            if (n == 0) throw new EndOfStreamException("Unexpected end of edited audio.");
-            for (int i = 0; i < n; i++)
-            {
-                float v = samples[i];
-                if (!float.IsFinite(v)) throw new InvalidDataException("Invalid audio sample.");
-                if (Math.Abs(v) > 1) { samples[i] = Math.Clamp(v, -1f, 1f); over++; }
-            }
-            pipe.Write(MemoryMarshal.AsBytes(samples.AsSpan(0, n)));
-            if (timer.ElapsedMilliseconds >= 100)
-            {
-                progress?.Report(Math.Min(99, (int)(100.0 * reader.PositionFrames / reader.TotalFrames)));
-                timer.Restart();
-            }
-        }
-        return over;
     }
 }
