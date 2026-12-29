@@ -130,24 +130,7 @@ public partial class RecordingSession : ObservableObject
 
     public long AudioFileSize => checked(FrameCount * Channels * (BitsPerSample / 8L));
 
-    public string AudioFileSizeText
-    {
-        get
-        {
-            long bytes = AudioFileSize;
-
-            if (bytes >= 1073741824L)
-                return $"{bytes / 1073741824d:N2} GiB";
-
-            if (bytes >= 1048576L)
-                return $"{bytes / 1048576d:N2} MiB";
-
-            if (bytes >= 1024L)
-                return $"{bytes / 1024d:N2} KiB";
-
-            return $"{bytes} B";
-        }
-    }
+    public string AudioFileSizeText => StorageSize.Format(AudioFileSize, useTiB: false);
 
     public TimeSpan Duration => SampleRate > 0
         ? TimeSpan.FromSeconds((double)FrameCount / SampleRate)

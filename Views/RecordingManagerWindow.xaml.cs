@@ -29,14 +29,16 @@ public partial class RecordingManagerWindow : Window
         managerViewModel.SelectedRecording = mainViewModel.ActiveSession;
 
         Loaded += RecordingManagerWindow_Loaded;
+        Closed += (_, _) => managerViewModel.CancelScan();
     }
 
     // Focus search when opening
 
-    private void RecordingManagerWindow_Loaded(
+    private async void RecordingManagerWindow_Loaded(
         object sender, RoutedEventArgs e)
     {
         SearchInput.Focus();
+        await managerViewModel.RefreshStorageAsync();
     }
 
     // Open selected recording
@@ -122,7 +124,7 @@ public partial class RecordingManagerWindow : Window
 
     // Discard selected recording
 
-    private void Discard_Click(object sender, RoutedEventArgs e)
+    private async void Discard_Click(object sender, RoutedEventArgs e)
     {
         var session = managerViewModel.SelectedRecording;
 
@@ -144,5 +146,6 @@ public partial class RecordingManagerWindow : Window
             .Concat(mainViewModel.ClosedSessions);
 
         managerViewModel.Reload(recordings);
+        await managerViewModel.RefreshStorageAsync();
     }
 }

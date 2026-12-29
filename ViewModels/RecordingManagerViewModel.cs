@@ -55,15 +55,15 @@ public partial class RecordingManagerViewModel : ObservableObject
 
         FilteredRecordings.Filter = FilterRecording;
 
-        TotalStorageText = CalculateStorage();
-
-        AvailableStorageText = GetAvailableStorage(storageDirectory);
     }
+
+    private string query = string.Empty;
 
     // Search
 
     partial void OnSearchTextChanged(string value)
     {
+        query = value?.Trim() ?? string.Empty;
         FilteredRecordings.Refresh();
     }
 
@@ -81,15 +81,8 @@ public partial class RecordingManagerViewModel : ObservableObject
         if (item is not RecordingSession session)
             return false;
 
-        if (!string.IsNullOrWhiteSpace(SearchText))
-        {
-            if (!session.Name.Contains(
-                SearchText.Trim(),
-                StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
+        if (query.Length > 0 && !session.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            return false;
 
         return FilterIndex switch
         {
@@ -101,28 +94,44 @@ public partial class RecordingManagerViewModel : ObservableObject
         };
     }
 
-    // Actual storage used by audio files
+    private CancellationTokenSource? pendingScan;
 
-    private string CalculateStorage()
+    public void CancelScan() => pendingScan?.Cancel();
+
+    public async Task RefreshStorageAsync()
     {
-        long totalBytes = 0;
-
+        CancelScan();
+        using var scan = new CancellationTokenSource();
+        pendingScan = scan;
+        var paths = Recordings.Select(r => r.AudioPath).ToArray();
+        TotalStorageText = AvailableStorageText = "Checking...";
         try
         {
-            foreach (var session in Recordings)
+            var result = await Task.Run(() =>
             {
-                if (File.Exists(session.AudioPath))
+                long bytes = 0;
+                foreach (string path in paths)
                 {
-                    totalBytes += new FileInfo(session.AudioPath).Length;
+                    scan.Token.ThrowIfCancellationRequested();
+                    var file = new FileInfo(path);
+                    if (file.Exists) bytes = checked(bytes + file.Length);
                 }
-            }
-
-            return FormatBytes(totalBytes);
+                scan.Token.ThrowIfCancellationRequested();
+                return (Total: StorageSize.Format(bytes), Free: GetAvailableStorage(storageDirectory));
+            }, scan.Token);
+            if (scan.IsCancellationRequested) return;
+            TotalStorageText = result.Total;
+            AvailableStorageText = result.Free;
         }
-        catch (Exception ex) when (
-            ex is IOException || ex is UnauthorizedAccessException)
+        catch (OperationCanceledException) when (scan.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+            or OverflowException or NotSupportedException or System.Security.SecurityException)
         {
-            return "Unavailable";
+            if (!scan.IsCancellationRequested) TotalStorageText = AvailableStorageText = "Unavailable";
+        }
+        finally
+        {
+            if (pendingScan == scan) pendingScan = null;
         }
     }
 
@@ -139,7 +148,7 @@ public partial class RecordingManagerViewModel : ObservableObject
 
             var drive = new DriveInfo(root);
 
-            return FormatBytes(drive.AvailableFreeSpace);
+            return StorageSize.Format(drive.AvailableFreeSpace);
         }
         catch (Exception ex) when (
             ex is IOException || ex is UnauthorizedAccessException)
@@ -148,34 +157,12 @@ public partial class RecordingManagerViewModel : ObservableObject
         }
     }
 
-    // Format file size
-
-    private static string FormatBytes(long bytes)
-    {
-        if (bytes >= 1099511627776L)
-            return $"{bytes / 1099511627776d:N2} TiB";
-
-        if (bytes >= 1073741824L)
-            return $"{bytes / 1073741824d:N2} GiB";
-
-        if (bytes >= 1048576L)
-            return $"{bytes / 1048576d:N2} MiB";
-
-        if (bytes >= 1024L)
-            return $"{bytes / 1024d:N2} KiB";
-
-        return $"{bytes} B";
-    }
-
     // Refresh displayed session information
 
     public void Refresh()
     {
         FilteredRecordings.Refresh();
 
-        TotalStorageText = CalculateStorage();
-
-        AvailableStorageText = GetAvailableStorage(storageDirectory);
 
         OnPropertyChanged(nameof(RecordingCount));
         OnPropertyChanged(nameof(OpenCount));

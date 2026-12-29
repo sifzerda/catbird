@@ -100,6 +100,7 @@ internal static partial class Program
             RunProjectBackupTests();
             RunLaunchGateTests();
             RunRegressionMatrix();
+            RunSessionRefactorTests();
 
             // Editing-aware audio analysis
 

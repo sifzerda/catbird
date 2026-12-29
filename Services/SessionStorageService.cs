@@ -116,16 +116,4 @@ public sealed class SessionStorageService
             .OrderBy(session => session.CreatedAt)
             .ToList();
     }
-
-    // Retrieve available session storage
-
-    public long GetAvailableDiskSpace()
-    {
-        string? root = Path.GetPathRoot(SessionsDirectory);
-
-        if (string.IsNullOrWhiteSpace(root))
-            throw new IOException("Unable to determine the session storage drive.");
-
-        return new DriveInfo(root).AvailableFreeSpace;
-    }
 }

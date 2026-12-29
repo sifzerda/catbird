@@ -253,16 +253,12 @@ public partial class SessionManager : ObservableObject
 
     private string GetNextSessionName()
     {
-        int number = 1;
-
-        var allSessions = Sessions.Concat(ClosedSessions);
-
-        while (allSessions.Any(session => session.Name == $"Untitled {number}"))
+        var used = Sessions.Concat(ClosedSessions).Select(s => s.Name).ToHashSet(StringComparer.Ordinal);
+        for (int number = 1; ; number++)
         {
-            number++;
+            string candidate = $"Untitled {number}";
+            if (!used.Contains(candidate)) return candidate;
         }
-
-        return $"Untitled {number}";
     }
 
     // Import a saved Catbird project

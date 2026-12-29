@@ -20,6 +20,10 @@ public partial class AudioWorkspace : UserControl
     private WaveformViewport? viewport;
 
     private CancellationTokenSource? viewportCancellation;
+    private readonly System.Windows.Threading.DispatcherTimer viewportTimer = new()
+    {
+        Interval = TimeSpan.FromMilliseconds(65)
+    };
 
     private WaveformRenderer? renderer;
     private WaveformData? audio;
@@ -34,6 +38,7 @@ public partial class AudioWorkspace : UserControl
     {
         InitializeComponent();
 
+        viewportTimer.Tick += LoadViewport;
         Loaded += AudioWorkspace_Loaded;
         Unloaded += AudioWorkspace_Unloaded;
         DataContextChanged += AudioWorkspace_DataContextChanged;
@@ -55,7 +60,7 @@ public partial class AudioWorkspace : UserControl
     private void AudioWorkspace_Unloaded(object sender, RoutedEventArgs e)
     {
         loadCancellation?.Cancel();
-        viewportCancellation?.Cancel();
+        CancelViewport();
 
         viewport = null;
         AttachViewModel(null);
@@ -124,7 +129,7 @@ public partial class AudioWorkspace : UserControl
         bool preserveEditingView = false)
     {
         loadCancellation?.Cancel();
-        viewportCancellation?.Cancel();
+        CancelViewport();
 
         viewport = null;
 
@@ -304,8 +309,6 @@ public partial class AudioWorkspace : UserControl
             renderer?.InvalidateCache();
 
             RequestViewport();
-
-            WaveformCanvas.InvalidateVisual();
         }
         catch (OperationCanceledException)
         {
@@ -346,8 +349,12 @@ public partial class AudioWorkspace : UserControl
         if (e.PropertyName is nameof(MainViewModel.IsRecording)
             or nameof(MainViewModel.IsPaused))
         {
-            if (viewModel?.IsRecording != true)
-                renderer?.ClearLivePreview();
+            if (viewModel?.IsRecording == true)
+            {
+                CancelViewport();
+                viewport = null;
+            }
+            else renderer?.ClearLivePreview();
 
             WaveformCanvas.InvalidateVisual();
 
@@ -637,23 +644,26 @@ public partial class AudioWorkspace : UserControl
 
     // Request the visible section of audio
 
-    private async void RequestViewport()
+    private void CancelViewport()
     {
+        viewportTimer.Stop();
         viewportCancellation?.Cancel();
+    }
 
-        if (viewModel?.IsRecording == true)
-        {
-            viewport = null;
-
-            WaveformCanvas.InvalidateVisual();
-
-            return;
-        }
-
+    private void RequestViewport()
+    {
+        CancelViewport();
         viewport = null;
-
         WaveformCanvas.InvalidateVisual();
 
+        if (IsLoaded && audio != null && viewModel is { IsRecording: false, HasAudio: true })
+            viewportTimer.Start();
+    }
+
+    // One delay per workspace. Capture current state only when navigation settles.
+    private async void LoadViewport(object? sender, EventArgs e)
+    {
+        viewportTimer.Stop();
         var vm = viewModel;
 
         var session = vm?.ActiveSession;
@@ -663,6 +673,7 @@ public partial class AudioWorkspace : UserControl
         if (vm == null ||
             session == null ||
             currentAudio == null ||
+            vm.IsRecording ||
             !vm.HasAudio ||
             !IsLoaded)
         {
@@ -681,10 +692,6 @@ public partial class AudioWorkspace : UserControl
 
         try
         {
-            // Wait briefly for rapid scrolling or zooming to settle
-
-            await Task.Delay(65, cancellation.Token);
-
             long startFrame = (long)Math.Floor(
                 vm.ScrollPosition * currentAudio.SampleRate);
 

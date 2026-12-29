@@ -25,28 +25,6 @@ public sealed class AudioStorageService
         return new AudioFileWriter(session.AudioPath, GetFormat(session));
     }
 
-    // Open an existing recording
-
-    public AudioFileReader OpenReader(RecordingSession session)
-    {
-        if (!File.Exists(session.AudioPath))
-            throw new FileNotFoundException("Recording file not found.", session.AudioPath);
-
-        return new AudioFileReader(session.AudioPath, GetFormat(session));
-    }
-
-    // Determine whether audio exists
-
-    public bool HasAudio(RecordingSession session)
-    {
-        if (session.IsDemo || !File.Exists(session.AudioPath))
-            return false;
-
-        var format = GetFormat(session);
-
-        return new FileInfo(session.AudioPath).Length >= format.BytesPerFrame;
-    }
-
     // Calculate actual number of recorded frames
 
     public long GetFrameCount(RecordingSession session)
@@ -97,13 +75,6 @@ public sealed class AudioStorageService
             session.FrameCount = actualFrames;
             session.HasUnsavedChanges = true;
         }
-    }
-
-    // Estimate recording storage requirements
-
-    public long EstimateStorage(RecordingSession session, TimeSpan duration)
-    {
-        return GetFormat(session).GetRequiredStorage(duration);
     }
 
     // Determine available disk space
