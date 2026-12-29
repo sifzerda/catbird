@@ -89,6 +89,7 @@ internal static partial class Program
             RunStartupTests();
             RunDiagnosticLogTests();
             RunRecordingFolderTests();
+            RunSessionSpaceTests();
 
             // Editing-aware audio analysis
 

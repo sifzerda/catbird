@@ -13,6 +13,19 @@ public partial class MainViewModel
 
     private bool IsSessionBusy => IsRecording || IsPlaying || IsGeneratingTestAudio || IsProjectBusy;
 
+    [RelayCommand]
+    private void ShowRecordingStorage()
+    {
+        if (IsSessionBusy)
+        {
+            StatusMessage = "Stop playback or recording and finish current operations before managing storage.";
+            return;
+        }
+        var window = new SessionSpaceWindow(sessionStorage.Folders.Roots.ToArray(),
+            Sessions.Concat(ClosedSessions).ToArray()) { Owner = Application.Current.MainWindow };
+        window.ShowDialog();
+    }
+
     // Rename recording
 
     [RelayCommand]

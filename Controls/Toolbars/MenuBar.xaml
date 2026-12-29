@@ -118,6 +118,8 @@
           InputGestureText="Ctrl+M"
           Command="{Binding OpenRecordingManagerCommand}"/>
 
+                    <MenuItem Header="Recording Storage..." Command="{Binding ShowRecordingStorageCommand}"/>
+
                     <Separator/>
 
                     <MenuItem Header="Import Audio..." InputGestureText="Ctrl+I"
