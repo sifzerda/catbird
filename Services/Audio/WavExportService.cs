@@ -37,20 +37,13 @@ public static class WavExportService
         var layout = Describe(timeline.TotalFrames, timeline.Channels, encoding);
         var owner = session.Id;
         var source = session.AudioPath;
-        string target = Path.GetFullPath(destination);
-        string folder = Path.GetDirectoryName(target)!;
-        if (!string.Equals(Path.GetExtension(target), ".wav", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("Choose a filename ending in .wav.");
-        if (target.StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(session.SessionDirectory)) +
-            Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Export outside the recording's internal session directory.");
+        string target = ExportDestination.Resolve(session, destination, ".wav");
 
         return Task.Run(() =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!overwrite && File.Exists(target)) throw new IOException("The destination already exists.");
+            string temp = ExportDestination.Prepare(target, overwrite, cancellationToken);
             using var reader = new AudioTimelineReader(timeline, id => ClipFiles.Resolve(source, owner, id));
-            string temp = Path.Combine(folder, $".catbird-{Guid.NewGuid():N}.tmp");
+
             bool created = false;
             try
             {
@@ -65,8 +58,7 @@ public static class WavExportService
                     if (file.Position != layout.FileBytes) throw new InvalidDataException("Incomplete WAV output.");
                     file.Flush(true);
                 }
-                cancellationToken.ThrowIfCancellationRequested();
-                File.Move(temp, target, overwrite);
+                ExportDestination.Publish(temp, target, overwrite, cancellationToken);
                 created = false;
                 return new WavResult(timeline.TotalFrames, over, layout);
             }

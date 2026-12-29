@@ -52,13 +52,6 @@ public static class RecordingNames
 
     public static void Save(string file, string template)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
-        string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temp, template.Trim());
-            File.Move(temp, file, true);
-        }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
+        PreferenceFile.Save(file, template.Trim());
     }
 }

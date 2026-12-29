@@ -63,24 +63,15 @@ public sealed class RecentHistory
 
     private bool Save()
     {
-        string temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(temp, JsonSerializer.Serialize(new Entries(recordings.ToArray(), projects.ToArray())));
-            File.Move(temp, file, true);
+            PreferenceFile.Save(file, JsonSerializer.Serialize(new Entries(recordings.ToArray(), projects.ToArray())));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             System.Diagnostics.Debug.WriteLine(ex);
             return false;
-        }
-        finally
-        {
-            try { File.Delete(temp); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { System.Diagnostics.Debug.WriteLine(ex); }
         }
     }
 }

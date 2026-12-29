@@ -19,22 +19,16 @@ internal static class FfmpegExport
             throw new InvalidOperationException("Select a non-empty recording ready for export.");
         string extension = extra.HasValue ? CompressedExportService.Extension(extra.Value)
             : flac.HasValue ? ".flac" : ".mp3";
-        var target = Path.GetFullPath(destination);
-        if (!string.Equals(Path.GetExtension(target), extension, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException($"Choose a filename ending in {extension}.");
-        if (target.StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(session.SessionDirectory)) +
-            Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Choose a folder outside Catbird session storage.");
+        string target = ExportDestination.Resolve(session, destination, extension);
         var source = session.AudioPath;
         var owner = session.Id;
         return Task.Run(() =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!overwrite && File.Exists(target)) throw new IOException("Destination already exists.");
+            string temp = ExportDestination.Prepare(target, overwrite, cancellationToken);
             string encoder = Mp3ExportService.FindEncoder() ?? throw new FileNotFoundException(
                 "FFmpeg was not found. Install Gyan.FFmpeg using WinGet and restart Catbird.");
             using var reader = new AudioTimelineReader(timeline, id => ClipFiles.Resolve(source, owner, id));
-            string temp = Path.Combine(Path.GetDirectoryName(target)!, $".catbird-{Guid.NewGuid():N}.tmp");
+
             try
             {
                 long over = Encode(reader, encoder, temp, kbps, flac, compression, extra, progress, cancellationToken);
@@ -42,8 +36,7 @@ internal static class FfmpegExport
                 if (flac.HasValue) FlacExportService.Validate(temp, timeline, flac.Value);
                 else if (extra.HasValue) CompressedExportService.Validate(temp, extra.Value);
                 else if (new FileInfo(temp).Length < 4) throw new InvalidDataException("Empty MP3 output.");
-                cancellationToken.ThrowIfCancellationRequested();
-                File.Move(temp, target, overwrite);
+                ExportDestination.Publish(temp, target, overwrite, cancellationToken);
                 return over;
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }

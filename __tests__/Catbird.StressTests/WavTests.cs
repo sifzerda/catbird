@@ -26,6 +26,42 @@ internal static partial class Program
             return data;
         }
 
+        Run("WAV and MP3 reject session destinations before encoding", () =>
+        {
+            var meta = new RecordingSessionMetadata { FrameCount = 2, Channels = 2, SampleRate = 44100 };
+            string dir = Directory.CreateDirectory(Path.Combine(TestDirectory, meta.Id.ToString("N"))).FullName;
+            var session = new RecordingSession(meta, dir);
+            var timeline = Source(session);
+            foreach (string extension in new[] { ".wav", ".mp3" })
+            {
+                string path = Path.Combine(dir, "child", "..", "inside" + extension);
+                bool rejected = false;
+                try
+                {
+                    if (extension == ".wav") _ = WavExportService.ExportAsync(session, timeline, WavEncoding.Pcm16, path);
+                    else _ = Mp3ExportService.ExportAsync(session, timeline, 192, path);
+                }
+                catch (IOException) { rejected = true; }
+                Check(rejected, "Expected synchronous session path rejection");
+            }
+        });
+
+        Run("Repeated preference writes replace content and clean up", () =>
+        {
+            string dir = Path.Combine(TestDirectory, "preference-replacement");
+            string path = Path.Combine(dir, "name.txt");
+            Catbird.Services.RecordingNames.Save(path, "Long original name");
+            Catbird.Services.RecordingNames.Save(path, "  Take  ");
+            Check(File.ReadAllText(path) == "Take" && Directory.GetFiles(dir).Length == 1, "Replacement failed");
+            try { Catbird.Services.RecordingNames.Save(dir, "Invalid"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Check(!Directory.EnumerateFiles(TestDirectory, ".catbird-*.tmp").Any(), "Temporary file leaked");
+                return;
+            }
+            throw new InvalidOperationException("Overwrote a directory");
+        });
+
         Run("WAV 16-bit stereo ordering and signed endpoints", () =>
         {
             var meta = new RecordingSessionMetadata { FrameCount = 2, Channels = 2, SampleRate = 44100 };
