@@ -17,6 +17,8 @@ internal static partial class Program
         Run("Timeline segment boundaries", TestTimelineBoundaries);
         Run("Timeline deletion playback", TestTimelineDeletionPlayback);
         Run("Timeline seeking", TestTimelineSeeking);
+        Run("Repeated local and distant timeline seeks", TestSeekAcrossEdits);
+        Run("Alternating playback sources and rewind", TestSeekAcrossSources);
         Run("Edited selection looping", TestEditedSelectionLooping);
         Run("Original audio preservation", TestOriginalAudioPreservation);
     }
@@ -223,5 +225,52 @@ internal static partial class Program
         byte[] after = File.ReadAllBytes(session.AudioPath);
 
         Check(original.SequenceEqual(after), "Editing-aware playback modified the original audio.");
+    }
+
+    private static void TestSeekAcrossEdits()
+    {
+        var session = CreatePlaybackTestSession();
+        var segments = Enumerable.Range(0, 1024)
+            .Select(i => new AudioSegment(session.Id, i % 2 * 2, 2, i % 2 == 0 ? 1d : .5d));
+        using var reader = new AudioTimelineReader(new AudioTimeline(48000, 1, segments), _ => session.AudioPath);
+        float[] sample = new float[1];
+        float[] expected = [.1f, .2f, .15f, .2f];
+        foreach (int frame in new[] { 0, 1, 0, 2, 2047, 2048, 4096, 2046, 99, 98, 98, -5, 1000, 3 })
+        {
+            reader.Seek(frame);
+            int target = Math.Clamp(frame, 0, 2048);
+            Check(reader.PositionFrames == target, "Incorrect seek target");
+            int count = reader.Read(sample);
+            Check(count == (target == 2048 ? 0 : 1), "Unexpected sample count");
+            if (count != 0) CheckSample(sample[0], expected[target % 4]);
+        }
+    }
+
+    private static void TestSeekAcrossSources()
+    {
+        var first = CreatePlaybackTestSession();
+        var other = Guid.NewGuid();
+        string path = Path.Combine(Path.GetDirectoryName(first.AudioPath)!, other.ToString("N") + ".pcm");
+        File.WriteAllBytes(path, BitConverter.GetBytes(-.75f));
+        try
+        {
+            var timeline = new AudioTimeline(48000, 1, [
+                new AudioSegment(first.Id, 1, 1), new AudioSegment(other, 0, 1),
+                new AudioSegment(first.Id, 3, 1)]);
+            using var reader = new AudioTimelineReader(timeline, id => id == other ? path : first.AudioPath);
+            float[] samples = new float[3];
+            for (int i = 0; i < 3; i++)
+            {
+                reader.Rewind();
+                Check(reader.Read(samples) == 3, "Short multi-source read");
+                CheckSample(samples[0], .2f);
+                CheckSample(samples[1], -.75f);
+                CheckSample(samples[2], .4f);
+                reader.Seek(1);
+                Check(reader.Read(samples.AsSpan(0, 1)) == 1, "Missing second source");
+                CheckSample(samples[0], -.75f);
+            }
+        }
+        finally { File.Delete(path); }
     }
 }

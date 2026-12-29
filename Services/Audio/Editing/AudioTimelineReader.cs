@@ -17,6 +17,8 @@ public sealed class AudioTimelineReader : IDisposable
     private long position;
 
     private int segmentIndex;
+    private Guid cachedSourceId;
+    private FileStream? cachedStream;
 
     private bool disposed;
 
@@ -192,7 +194,13 @@ public sealed class AudioTimelineReader : IDisposable
             return;
         }
 
-        FileStream stream = sources[segment.SourceId];
+        // Adjacent edits often share the same backing recording.
+        if (cachedStream is null || cachedSourceId != segment.SourceId)
+        {
+            cachedStream = sources[segment.SourceId];
+            cachedSourceId = segment.SourceId;
+        }
+        FileStream stream = cachedStream;
 
         long sourceFrame = checked(
             segment.StartFrame + localFrame);
@@ -226,7 +234,7 @@ public sealed class AudioTimelineReader : IDisposable
         }
     }
 
-    // Seek using binary search
+    // Resolve local seeks directly and binary-search distant edits.
 
     public void Seek(long frame)
     {
@@ -240,6 +248,17 @@ public sealed class AudioTimelineReader : IDisposable
 
             return;
         }
+
+        if (position == 0)
+        {
+            segmentIndex = 0;
+            return;
+        }
+
+        if (segmentIndex < segmentStarts.Length &&
+            position >= segmentStarts[segmentIndex] &&
+            (segmentIndex == segmentStarts.Length - 1 || position < segmentStarts[segmentIndex + 1]))
+            return;
 
         int index = Array.BinarySearch(segmentStarts, position);
 
@@ -270,6 +289,7 @@ public sealed class AudioTimelineReader : IDisposable
         foreach (var stream in sources.Values)
             stream.Dispose();
 
+        cachedStream = null;
         sources.Clear();
     }
 }
