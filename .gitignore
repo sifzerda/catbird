@@ -485,3 +485,16 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+
+# Catbird local takes, session data and release output
+/[Rr]ecordings/
+/[Ss]essions/
+/[Ee]xports/
+/[Pp]ublish/
+/Catbird-*-win-x64.zip
+/Catbird-Release-*.zip
+/ffmpeg.exe
+/ffprobe.exe
+/*.catbird
+/*.pcm
