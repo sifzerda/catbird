@@ -148,59 +148,65 @@ public sealed class WaveformDataService
 
         float[] left = new float[bucketCount * 2];
         float[] right = new float[bucketCount * 2];
-        float[] buffer = new float[ChunkFrames * format.Channels];
-
-        for (int i = 0; i < bucketCount; i++)
+        var buffer = System.Buffers.ArrayPool<float>.Shared.Rent(ChunkFrames * format.Channels);
+        try
         {
-            int index = i * 2;
-
-            left[index] = float.MaxValue;
-            left[index + 1] = float.MinValue;
-
-            right[index] = float.MaxValue;
-            right[index + 1] = float.MinValue;
-        }
-
-        long position = 0;
-
-        while (position < totalFrames)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            int requestedFrames = (int)Math.Min(ChunkFrames, totalFrames - position);
-            int framesRead = reader.ReadFrames(position, buffer.AsSpan(0, requestedFrames * format.Channels));
-
-            if (framesRead == 0)
-                throw new System.IO.EndOfStreamException("Audio file ended unexpectedly.");
-
-            for (int i = 0; i < framesRead; i++)
+            for (int i = 0; i < bucketCount; i++)
             {
-                long frame = position + i;
+                int index = i * 2;
 
-                int bucket = (int)(frame * bucketCount / totalFrames);
+                left[index] = float.MaxValue;
+                left[index + 1] = float.MinValue;
 
-                int peakIndex = bucket * 2;
-                int sampleIndex = i * format.Channels;
-
-                float leftSample = buffer[sampleIndex];
-                float rightSample = format.Channels == 2 ? buffer[sampleIndex + 1] : leftSample;
-
-                if (leftSample < left[peakIndex])
-                    left[peakIndex] = leftSample;
-
-                if (leftSample > left[peakIndex + 1])
-                    left[peakIndex + 1] = leftSample;
-
-                if (rightSample < right[peakIndex])
-                    right[peakIndex] = rightSample;
-
-                if (rightSample > right[peakIndex + 1])
-                    right[peakIndex + 1] = rightSample;
+                right[index] = float.MaxValue;
+                right[index + 1] = float.MinValue;
             }
 
-            position += framesRead;
-        }
+            long position = 0;
 
-        return new WaveformData(left, right, format.SampleRate, totalFrames);
+            while (position < totalFrames)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                int requestedFrames = (int)Math.Min(ChunkFrames, totalFrames - position);
+                int framesRead = reader.ReadFrames(position, buffer.AsSpan(0, requestedFrames * format.Channels));
+
+                if (framesRead == 0)
+                    throw new System.IO.EndOfStreamException("Audio file ended unexpectedly.");
+
+                for (int i = 0; i < framesRead; i++)
+                {
+                    long frame = position + i;
+
+                    int bucket = (int)(frame * bucketCount / totalFrames);
+
+                    int peakIndex = bucket * 2;
+                    int sampleIndex = i * format.Channels;
+
+                    float leftSample = buffer[sampleIndex];
+                    float rightSample = format.Channels == 2 ? buffer[sampleIndex + 1] : leftSample;
+
+                    if (leftSample < left[peakIndex])
+                        left[peakIndex] = leftSample;
+
+                    if (leftSample > left[peakIndex + 1])
+                        left[peakIndex + 1] = leftSample;
+
+                    if (rightSample < right[peakIndex])
+                        right[peakIndex] = rightSample;
+
+                    if (rightSample > right[peakIndex + 1])
+                        right[peakIndex + 1] = rightSample;
+                }
+
+                position += framesRead;
+            }
+
+            return new WaveformData(left, right, format.SampleRate, totalFrames);
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<float>.Shared.Return(buffer, clearArray: true);
+        }
     }
 }

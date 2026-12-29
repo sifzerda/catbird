@@ -164,67 +164,73 @@ public sealed class WaveformPyramidService
     {
         using var reader = new AudioFileReader(audioPath, format);
 
-        float[] buffer = new float[ChunkFrames * format.Channels];
-
-        long position = 0;
-
-        while (position < totalFrames)
+        var buffer = System.Buffers.ArrayPool<float>.Shared.Rent(ChunkFrames * format.Channels);
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            long position = 0;
 
-            int requested = (int)Math.Min(
-                ChunkFrames, totalFrames - position);
-
-            int framesRead = reader.ReadFrames(
-                position,
-                buffer.AsSpan(0, requested * format.Channels));
-
-            if (framesRead != requested)
-                throw new EndOfStreamException(
-                    "Unexpected end of audio file.");
-
-            for (int start = 0; start < framesRead; start += BaseFramesPerPeak)
+            while (position < totalFrames)
             {
-                int end = Math.Min(
-                    start + BaseFramesPerPeak, framesRead);
+                cancellationToken.ThrowIfCancellationRequested();
 
-                float leftMin = float.MaxValue;
-                float leftMax = float.MinValue;
+                int requested = (int)Math.Min(
+                    ChunkFrames, totalFrames - position);
 
-                float rightMin = float.MaxValue;
-                float rightMax = float.MinValue;
+                int framesRead = reader.ReadFrames(
+                    position,
+                    buffer.AsSpan(0, requested * format.Channels));
 
-                for (int i = start; i < end; i++)
+                if (framesRead != requested)
+                    throw new EndOfStreamException(
+                        "Unexpected end of audio file.");
+
+                for (int start = 0; start < framesRead; start += BaseFramesPerPeak)
                 {
-                    int index = i * format.Channels;
+                    int end = Math.Min(
+                        start + BaseFramesPerPeak, framesRead);
 
-                    float left = buffer[index];
+                    float leftMin = float.MaxValue;
+                    float leftMax = float.MinValue;
 
-                    float right = format.Channels == 2
-                        ? buffer[index + 1]
-                        : left;
+                    float rightMin = float.MaxValue;
+                    float rightMax = float.MinValue;
 
-                    if (left < leftMin)
-                        leftMin = left;
+                    for (int i = start; i < end; i++)
+                    {
+                        int index = i * format.Channels;
 
-                    if (left > leftMax)
-                        leftMax = left;
+                        float left = buffer[index];
 
-                    if (right < rightMin)
-                        rightMin = right;
+                        float right = format.Channels == 2
+                            ? buffer[index + 1]
+                            : left;
 
-                    if (right > rightMax)
-                        rightMax = right;
+                        if (left < leftMin)
+                            leftMin = left;
+
+                        if (left > leftMax)
+                            leftMax = left;
+
+                        if (right < rightMin)
+                            rightMin = right;
+
+                        if (right > rightMax)
+                            rightMax = right;
+                    }
+
+                    writer.Write(leftMin);
+                    writer.Write(leftMax);
+
+                    writer.Write(rightMin);
+                    writer.Write(rightMax);
                 }
 
-                writer.Write(leftMin);
-                writer.Write(leftMax);
-
-                writer.Write(rightMin);
-                writer.Write(rightMax);
+                position += framesRead;
             }
-
-            position += framesRead;
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<float>.Shared.Return(buffer, clearArray: true);
         }
     }
 

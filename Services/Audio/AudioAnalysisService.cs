@@ -85,75 +85,81 @@ public sealed class AudioAnalysisService
         AudioTimelineReader reader,
         CancellationToken cancellationToken)
     {
-        float[] buffer = new float[BufferSize];
-
-        int channels = reader.Channels;
-
-        float leftPeak = 0;
-        float rightPeak = 0;
-
-        double leftSum = 0;
-        double rightSum = 0;
-
-        long frames = 0;
-        long clippedSamples = 0;
-
-        while (!reader.EndOfStream)
+        var buffer = System.Buffers.ArrayPool<float>.Shared.Rent(BufferSize);
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            int channels = reader.Channels;
 
-            int count = reader.Read(buffer.AsSpan());
+            float leftPeak = 0;
+            float rightPeak = 0;
 
-            if (count == 0)
-                throw new EndOfStreamException(
-                    "Unexpected end of audio timeline.");
+            double leftSum = 0;
+            double rightSum = 0;
 
-            for (int i = 0; i < count; i += channels)
+            long frames = 0;
+            long clippedSamples = 0;
+
+            while (!reader.EndOfStream)
             {
-                float left = buffer[i];
+                cancellationToken.ThrowIfCancellationRequested();
 
-                float right = channels == 2
-                    ? buffer[i + 1]
-                    : left;
+                int count = reader.Read(buffer.AsSpan(0, BufferSize));
 
-                if (!float.IsFinite(left) || !float.IsFinite(right))
-                    throw new InvalidDataException(
-                        "Invalid audio sample detected.");
+                if (count == 0)
+                    throw new EndOfStreamException(
+                        "Unexpected end of audio timeline.");
 
-                float absoluteLeft = Math.Abs(left);
-                float absoluteRight = Math.Abs(right);
+                for (int i = 0; i < count; i += channels)
+                {
+                    float left = buffer[i];
 
-                leftPeak = Math.Max(leftPeak, absoluteLeft);
-                rightPeak = Math.Max(rightPeak, absoluteRight);
+                    float right = channels == 2
+                        ? buffer[i + 1]
+                        : left;
 
-                leftSum += (double)left * left;
-                rightSum += (double)right * right;
+                    if (!float.IsFinite(left) || !float.IsFinite(right))
+                        throw new InvalidDataException(
+                            "Invalid audio sample detected.");
 
-                if (absoluteLeft >= 1.0f)
-                    clippedSamples++;
+                    float absoluteLeft = Math.Abs(left);
+                    float absoluteRight = Math.Abs(right);
 
-                if (channels == 2 && absoluteRight >= 1.0f)
-                    clippedSamples++;
+                    leftPeak = Math.Max(leftPeak, absoluteLeft);
+                    rightPeak = Math.Max(rightPeak, absoluteRight);
 
-                frames++;
+                    leftSum += (double)left * left;
+                    rightSum += (double)right * right;
+
+                    if (absoluteLeft >= 1.0f)
+                        clippedSamples++;
+
+                    if (channels == 2 && absoluteRight >= 1.0f)
+                        clippedSamples++;
+
+                    frames++;
+                }
             }
+
+            return new AudioLevelAnalysis
+            {
+                LeftPeak = leftPeak,
+                RightPeak = rightPeak,
+
+                LeftRms = frames > 0
+                    ? Math.Sqrt(leftSum / frames)
+                    : 0,
+
+                RightRms = frames > 0
+                    ? Math.Sqrt(rightSum / frames)
+                    : 0,
+
+                FrameCount = frames,
+                ClippedSamples = clippedSamples
+            };
         }
-
-        return new AudioLevelAnalysis
+        finally
         {
-            LeftPeak = leftPeak,
-            RightPeak = rightPeak,
-
-            LeftRms = frames > 0
-                ? Math.Sqrt(leftSum / frames)
-                : 0,
-
-            RightRms = frames > 0
-                ? Math.Sqrt(rightSum / frames)
-                : 0,
-
-            FrameCount = frames,
-            ClippedSamples = clippedSamples
-        };
+            System.Buffers.ArrayPool<float>.Shared.Return(buffer, clearArray: true);
+        }
     }
 }

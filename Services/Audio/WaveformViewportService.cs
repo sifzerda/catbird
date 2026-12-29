@@ -103,21 +103,28 @@ public sealed class WaveformViewportService
             var left = new float[count];
             var right = new float[count];
             int channels = reader.Channels;
-            var data = new float[16384 * channels];
-            for (int offset = 0; offset < count;)
+            var data = System.Buffers.ArrayPool<float>.Shared.Rent(Math.Min(count, 16384) * channels);
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                int n = Math.Min(count - offset, 16384);
-                if (reader.Read(data.AsSpan(0, n * channels)) != n * channels)
-                    throw new EndOfStreamException();
-                for (int i = 0; i < n; i++)
+                for (int offset = 0; offset < count;)
                 {
-                    left[offset + i] = data[i * channels];
-                    right[offset + i] = data[i * channels + channels - 1];
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int n = Math.Min(count - offset, 16384);
+                    if (reader.Read(data.AsSpan(0, n * channels)) != n * channels)
+                        throw new EndOfStreamException();
+                    for (int i = 0; i < n; i++)
+                    {
+                        left[offset + i] = data[i * channels];
+                        right[offset + i] = data[i * channels + channels - 1];
+                    }
+                    offset += n;
                 }
-                offset += n;
+                return new WaveformViewport(left, right, first, total, reader.SampleRate, 1);
             }
-            return new WaveformViewport(left, right, first, total, reader.SampleRate, 1);
+            finally
+            {
+                System.Buffers.ArrayPool<float>.Shared.Return(data, clearArray: true);
+            }
         }, cancellationToken);
     }
 
@@ -146,44 +153,50 @@ public sealed class WaveformViewportService
 
         const int chunkFrames = 16384;
 
-        float[] buffer = new float[chunkFrames * format.Channels];
-
-        int position = 0;
-
-        while (position < frameCount)
+        var buffer = System.Buffers.ArrayPool<float>.Shared.Rent(Math.Min(frameCount, chunkFrames) * format.Channels);
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            int position = 0;
 
-            int requested = Math.Min(chunkFrames, frameCount - position);
-
-            int framesRead = reader.ReadFrames(
-                firstFrame + position,
-                buffer.AsSpan(0, requested * format.Channels));
-
-            if (framesRead != requested)
-                throw new EndOfStreamException(
-                    "Unable to read the selected audio region.");
-
-            for (int i = 0; i < framesRead; i++)
+            while (position < frameCount)
             {
-                int index = i * format.Channels;
+                cancellationToken.ThrowIfCancellationRequested();
 
-                left[position + i] = buffer[index];
+                int requested = Math.Min(chunkFrames, frameCount - position);
 
-                right[position + i] = format.Channels == 2
-                    ? buffer[index + 1]
-                    : buffer[index];
+                int framesRead = reader.ReadFrames(
+                    firstFrame + position,
+                    buffer.AsSpan(0, requested * format.Channels));
+
+                if (framesRead != requested)
+                    throw new EndOfStreamException(
+                        "Unable to read the selected audio region.");
+
+                for (int i = 0; i < framesRead; i++)
+                {
+                    int index = i * format.Channels;
+
+                    left[position + i] = buffer[index];
+
+                    right[position + i] = format.Channels == 2
+                        ? buffer[index + 1]
+                        : buffer[index];
+                }
+
+                position += framesRead;
             }
 
-            position += framesRead;
+            return new WaveformViewport(
+                left,
+                right,
+                firstFrame,
+                totalFrames,
+                format.SampleRate,
+                1);
         }
-
-        return new WaveformViewport(
-            left,
-            right,
-            firstFrame,
-            totalFrames,
-            format.SampleRate,
-            1);
+        finally
+        {
+            System.Buffers.ArrayPool<float>.Shared.Return(buffer, clearArray: true);
+        }
     }
 }

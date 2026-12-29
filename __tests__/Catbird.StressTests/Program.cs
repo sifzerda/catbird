@@ -84,6 +84,7 @@ internal static partial class Program
             RunDialogTests();
             RunRecentTests();
             RunLayoutTests();
+            RunBufferReuseTests();
 
             // Editing-aware audio analysis
 
