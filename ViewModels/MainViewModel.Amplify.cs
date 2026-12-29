@@ -41,7 +41,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, normalise ? "Catbird - Normalise" : "Catbird - Amplify", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, normalise ? "Catbird - Normalise" : "Catbird - Amplify", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

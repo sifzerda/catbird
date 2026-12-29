@@ -66,7 +66,7 @@ public partial class MainWindow : Window
                 details += Environment.NewLine + $"And {messages.Count - 10} additional recordings.";
             }
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 this,
                 $"Catbird restored metadata for {messages.Count} recording(s).\n\n" +
                 $"{details}\n\n" +
@@ -78,7 +78,7 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(viewModel.SettingsWarning))
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 this,
                 viewModel.SettingsWarning,
                 "Catbird - Audio Preferences",
@@ -106,7 +106,7 @@ public partial class MainWindow : Window
             if (results.Count > 10)
                 message += $"\n\n{results.Count - 10} additional recordings.";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 this,
                 message,
                 "Catbird - Recording Recovery",
@@ -121,7 +121,7 @@ public partial class MainWindow : Window
 
         string errors = string.Join(Environment.NewLine, viewModel.SessionLoadErrors);
 
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             this,
             $"Some recording sessions require attention.\n\n{errors}",
             "Catbird - Session Recovery",
@@ -139,7 +139,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(this, "Please wait for the current project operation to finish.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(this, "Please wait for the current project operation to finish.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -150,7 +150,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(this, "Please stop recording before closing Catbird.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(this, "Please stop recording before closing Catbird.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -161,7 +161,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(this, "Please wait for the test recording to finish.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(this, "Please wait for the test recording to finish.", "Catbird", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -177,7 +177,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
 
-            MessageBox.Show(this, $"Catbird could not preserve your sessions.\n\n{ex.Message}", "Unable to Save Sessions", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(this, $"Catbird could not preserve your sessions.\n\n{ex.Message}", "Unable to Save Sessions", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -195,7 +195,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            MessageBox.Show($"Unable to save audio preferences.\n\n{ex.Message}", "Catbird - Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+            global::Catbird.Views.CatbirdDialog.ShowMessage($"Unable to save audio preferences.\n\n{ex.Message}", "Catbird - Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

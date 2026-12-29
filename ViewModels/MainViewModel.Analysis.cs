@@ -24,7 +24,7 @@ public partial class MainViewModel
 
         if (session == null || session.IsDemo || !HasAudio)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 "Open or create a recording first.",
                 "Catbird - Audio Analysis",
                 MessageBoxButton.OK,
@@ -88,7 +88,7 @@ public partial class MainViewModel
 
                 $"NORMALISATION\n\n" + $"Gain required for -1 dBFS: {gain}";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 report,
                 "Catbird - Audio Analysis",
                 MessageBoxButton.OK,
@@ -96,7 +96,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 ex.Message,
                 "Catbird - Analysis Error",
                 MessageBoxButton.OK,

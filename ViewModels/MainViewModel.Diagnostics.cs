@@ -33,7 +33,7 @@ public partial class MainViewModel
 
         if (diagnostics == null || session == null)
         {
-            MessageBox.Show("No recording diagnostics are available yet.", "Catbird - Recording Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage("No recording diagnostics are available yet.", "Catbird - Recording Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -135,11 +135,11 @@ $"{health}\n\n" +
                 $"Application working set: {workingMemory:N2} MiB\n" +
                 $"Managed memory: {managedMemory:N2} MiB";
 
-            MessageBox.Show(report, "Catbird - Recording Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(report, "Catbird - Recording Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Catbird - Diagnostics Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, "Catbird - Diagnostics Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -152,7 +152,7 @@ $"{health}\n\n" +
 
         if (state == null)
         {
-            MessageBox.Show("Open a completed recording first.", "Catbird - Editing Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage("Open a completed recording first.", "Catbird - Editing Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -191,7 +191,7 @@ $"{health}\n\n" +
             $"Total undo operations: {editManager.TotalUndoOperations:N0}\n" +
             $"Total redo operations: {editManager.TotalRedoOperations:N0}";
 
-        MessageBox.Show(report, "Catbird - Editing Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
+        global::Catbird.Views.CatbirdDialog.ShowMessage(report, "Catbird - Editing Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
 }

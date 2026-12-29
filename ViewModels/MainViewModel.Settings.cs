@@ -92,7 +92,7 @@ public partial class MainViewModel
         if (!CanChangeDevices)
             return;
 
-        var result = MessageBox.Show(
+        var result = global::Catbird.Views.CatbirdDialog.ShowMessage(
             Application.Current.MainWindow,
             "Reset audio devices, recording formats and playback volume?\n\n" +
             "Your recordings and saved projects will be preserved.",
@@ -133,7 +133,7 @@ public partial class MainViewModel
             ex is IOException ||
             ex is UnauthorizedAccessException)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 ex.Message,
                 "Unable to Save Preferences",
                 MessageBoxButton.OK,

@@ -79,7 +79,7 @@ public partial class MainViewModel
         catch (OperationCanceledException) { cancelled = true; }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Catbird - Import Audio", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, "Catbird - Import Audio", MessageBoxButton.OK, MessageBoxImage.Error);
             StatusMessage = "Import stopped.";
             return;
         }
@@ -92,7 +92,7 @@ public partial class MainViewModel
         StatusMessage = (cancelled ? "Import cancelled. " : "") +
             $"Imported {batch.Completed} of {files.Length}. Failed {batch.Failed}.";
         if (batch.Failed > 0)
-            MessageBox.Show(StatusMessage + Environment.NewLine + string.Join(Environment.NewLine, batch.Errors),
+            global::Catbird.Views.CatbirdDialog.ShowMessage(StatusMessage + Environment.NewLine + string.Join(Environment.NewLine, batch.Errors),
                 "Catbird - Import Audio", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 }

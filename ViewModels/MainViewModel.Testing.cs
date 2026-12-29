@@ -91,7 +91,7 @@ public partial class MainViewModel
 
             StatusMessage = "Test recording failed";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 ex.Message,
                 "Catbird - Test Recording",
                 MessageBoxButton.OK,

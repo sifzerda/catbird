@@ -78,7 +78,7 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             StatusMessage = "Paste failed";
-            MessageBox.Show(ex.Message, "Catbird - Paste", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, "Catbird - Paste", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -121,7 +121,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, $"Catbird - {operation}", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, $"Catbird - {operation}", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { RefreshClipboardCommands(); }
     }

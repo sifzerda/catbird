@@ -34,7 +34,7 @@ public partial class MainViewModel
 
             StatusMessage = "Recording requires recovery";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 $"The recording device stopped unexpectedly.\n\n" +
                 $"{exception.Message}\n\n" +
                 $"Catbird could not safely finalise the recording.\n\n" +
@@ -70,7 +70,7 @@ public partial class MainViewModel
         {
             StatusMessage = "Recording interrupted before audio was received";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 "The recording device stopped before any audio was captured.",
                 "Catbird - Recording Interrupted",
                 MessageBoxButton.OK,
@@ -81,7 +81,7 @@ public partial class MainViewModel
 
         StatusMessage = "Recording interrupted - audio preserved";
 
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             $"The recording device stopped unexpectedly.\n\n" +
             $"{exception.Message}\n\n" +
             $"Recording: {session.Name}\n" +

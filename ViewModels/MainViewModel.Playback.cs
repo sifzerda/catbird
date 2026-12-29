@@ -138,7 +138,7 @@ public partial class MainViewModel
 
             if (!MmePcmProvider.Supports(device))
             {
-                MessageBox.Show(
+                global::Catbird.Views.CatbirdDialog.ShowMessage(
                     "Select a WASAPI or MME output for playback.",
                     "Catbird - Playback",
                     MessageBoxButton.OK,
@@ -358,7 +358,7 @@ public partial class MainViewModel
         {
             StatusMessage = "Playback interrupted";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 e.Exception.Message,
                 "Catbird - Playback Error",
                 MessageBoxButton.OK,
@@ -405,7 +405,7 @@ public partial class MainViewModel
 
         RefreshTransportCommands();
 
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             ex.Message,
             "Catbird - Playback Error",
             MessageBoxButton.OK,

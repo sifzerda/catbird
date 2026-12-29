@@ -154,7 +154,7 @@ public partial class MainViewModel
                 "Separately saved Catbird projects will be preserved.\n\n" +
                 "This action cannot be undone.";
 
-            var result = MessageBox.Show(
+            var result = global::Catbird.Views.CatbirdDialog.ShowMessage(
                 message,
                 "Catbird - Permanently Discard Recording",
                 MessageBoxButton.YesNo,
@@ -208,7 +208,7 @@ public partial class MainViewModel
 
     private static void ShowSessionError(Exception ex)
     {
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             Application.Current.MainWindow,
             ex.Message,
             "Catbird - Recording Error",

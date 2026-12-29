@@ -13,7 +13,7 @@ public partial class MainViewModel
         if (editingInitialised)
             return;
 
-        editManager.Warning = message => System.Windows.MessageBox.Show(message,
+        editManager.Warning = message => global::Catbird.Views.CatbirdDialog.ShowMessage(message,
             "Catbird - Editing history", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         editingInitialised = true;
         PropertyChanged += Editing_PropertyChanged;

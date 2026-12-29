@@ -52,7 +52,7 @@ public partial class RecordingManagerWindow : Window
 
         if (session == null)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 this,
                 "Select a recording first.",
                 "Catbird",
@@ -111,7 +111,7 @@ public partial class RecordingManagerWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 this,
                 ex.Message,
                 "Unable to Open Storage",
@@ -128,7 +128,7 @@ public partial class RecordingManagerWindow : Window
 
         if (session == null)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 this,
                 "Select a recording first.",
                 "Catbird",

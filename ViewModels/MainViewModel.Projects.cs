@@ -41,7 +41,7 @@ public partial class MainViewModel
 
         if (!session.HasAudio || !File.Exists(session.AudioPath))
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 "This recording contains no audio.",
                 "Catbird",
                 MessageBoxButton.OK,
@@ -120,7 +120,7 @@ public partial class MainViewModel
         {
             StatusMessage = "Unable to save project";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 ex.Message,
                 "Catbird - Save Error",
                 MessageBoxButton.OK,
@@ -171,7 +171,7 @@ public partial class MainViewModel
         {
             StatusMessage = "Unable to open project";
 
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 ex.Message,
                 "Catbird - Open Error",
                 MessageBoxButton.OK,

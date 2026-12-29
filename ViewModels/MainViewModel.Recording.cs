@@ -28,21 +28,21 @@ public partial class MainViewModel
 
         if (device == null || format == null)
         {
-            MessageBox.Show("Select a recording device and audio format first.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage("Select a recording device and audio format first.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
 
         if (!RecordingServiceFactory.IsSupported(device.Host))
         {
-            MessageBox.Show("The selected audio host does not support recording.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage("The selected audio host does not support recording.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
 
         if (format.Channels is not (1 or 2))
         {
-            MessageBox.Show("Select a mono or stereo recording format.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
+            global::Catbird.Views.CatbirdDialog.ShowMessage("Select a mono or stereo recording format.", "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -96,7 +96,7 @@ public partial class MainViewModel
                 {
                     click.EndLinked();
                     StatusMessage = "Recording did not start";
-                    MessageBox.Show(ex.Message, "Catbird - Metronome", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, "Catbird - Metronome", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
             }
@@ -254,7 +254,7 @@ public partial class MainViewModel
             if (stopState.Reason is RecordingStopReason.InsufficientStorage
                 or RecordingStopReason.StorageError)
             {
-                MessageBox.Show(stopState.Message, "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Warning);
+                global::Catbird.Views.CatbirdDialog.ShowMessage(stopState.Message, "Catbird - Recording", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -287,7 +287,7 @@ public partial class MainViewModel
 
             StatusMessage = "Recording interrupted";
 
-            MessageBox.Show(ex.Message, "Catbird - Recording Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, "Catbird - Recording Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

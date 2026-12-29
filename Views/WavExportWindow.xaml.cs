@@ -225,7 +225,7 @@ public partial class WavExportWindow : Window
             if (over > 0 && (extra.HasValue || mp3 || format != WavEncoding.Float32))
             {
                 Summary += $" ({over:N0} samples clipped)";
-                MessageBox.Show(this, Summary + ". Normalise or export as float to avoid clipping.",
+                global::Catbird.Views.CatbirdDialog.ShowMessage(this, Summary + ". Normalise or export as float to avoid clipping.",
                     "Catbird - Audio export", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             success = true;

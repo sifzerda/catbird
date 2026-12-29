@@ -29,7 +29,7 @@ public partial class MenuBar : UserControl
 
     private void About_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             "Catbird\n\n" +
             "Stereo Audio Recorder & Editor\n\n" +
             "Version 0.1.0\n\n" +

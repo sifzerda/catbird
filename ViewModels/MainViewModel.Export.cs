@@ -27,7 +27,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Catbird - Audio export", MessageBoxButton.OK, MessageBoxImage.Error);
+            global::Catbird.Views.CatbirdDialog.ShowMessage(ex.Message, "Catbird - Audio export", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { IsProjectBusy = false; }
     }

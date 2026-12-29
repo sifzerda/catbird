@@ -375,7 +375,7 @@ public partial class MainViewModel
             report.AppendLine();
         }
 
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             Application.Current.MainWindow,
             report.ToString(),
             "Catbird - Audio Device Report",
@@ -390,7 +390,7 @@ public partial class MainViewModel
     {
         if (SelectedRecordingDevice == null)
         {
-            MessageBox.Show(
+            global::Catbird.Views.CatbirdDialog.ShowMessage(
                 "Select a recording device first.",
                 "Catbird",
                 MessageBoxButton.OK,
@@ -438,7 +438,7 @@ public partial class MainViewModel
             report.AppendLine(format.Description);
         }
 
-        MessageBox.Show(
+        global::Catbird.Views.CatbirdDialog.ShowMessage(
             Application.Current.MainWindow,
             report.ToString(),
             "Catbird - Recording Format Report",
