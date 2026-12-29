@@ -10,6 +10,7 @@ public partial class MainViewModel
 {
     private readonly SessionStorageService sessionStorage;
     private readonly SessionManager sessionManager;
+    private bool trackRecentSessions;
 
     public ObservableCollection<RecordingSession> Sessions => sessionManager.Sessions;
 
@@ -36,7 +37,9 @@ public partial class MainViewModel
         InitialiseDeviceMonitoring();
         InitialisePlayback();
         InitialiseEditing();
-        _ = History;
+        // Startup restoration must not repopulate cleared history.
+        // The first real session change or menu access loads it on demand.
+        trackRecentSessions = true;
 
     }
 
@@ -48,7 +51,7 @@ public partial class MainViewModel
             return;
 
         RestoreWorkspaceState();
-        if (history != null) RememberRecording(ActiveSession);
+        if (trackRecentSessions) RememberRecording(ActiveSession);
 
         OnPropertyChanged(nameof(ActiveSession));
     }

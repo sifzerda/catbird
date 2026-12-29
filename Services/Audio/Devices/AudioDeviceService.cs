@@ -6,6 +6,29 @@ namespace Catbird.Services.Audio.Devices;
 
 public sealed class AudioDeviceService
 {
+    // Use one snapshot per refresh. Every WASAPI render endpoint already
+    // appears as a loopback input, with the same ID and default flag.
+    public (IReadOnlyList<AudioDeviceInfo> Inputs, IReadOnlyList<AudioDeviceInfo> Outputs)
+        GetDevices(AudioHostType host)
+    {
+        var inputs = GetRecordingDevices(host);
+        var outputs = host == AudioHostType.Wasapi
+            ? PlaybackFromLoopbacks(inputs)
+            : GetPlaybackDevices(host);
+        return (inputs, outputs);
+    }
+
+    public static IReadOnlyList<AudioDeviceInfo> PlaybackFromLoopbacks(IEnumerable<AudioDeviceInfo> inputs) =>
+        inputs.Where(device => device.Host == AudioHostType.Wasapi && device.IsLoopback)
+            .Select(device => new AudioDeviceInfo
+            {
+                Id = device.Id,
+                Name = device.Name,
+                Host = AudioHostType.Wasapi,
+                DeviceType = AudioDeviceType.Output,
+                IsDefault = device.IsDefault
+            }).ToArray();
+
     // Retrieve available recording devices
 
     public IReadOnlyList<AudioDeviceInfo> GetRecordingDevices(

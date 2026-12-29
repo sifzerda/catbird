@@ -144,9 +144,7 @@ public partial class MainViewModel
             playbackPreferences.TryGetValue(
                 host, out var previousPlayback);
 
-            var inputs = audioDeviceService.GetRecordingDevices(host);
-
-            var outputs = audioDeviceService.GetPlaybackDevices(host);
+            var (inputs, outputs) = audioDeviceService.GetDevices(host);
 
             RecordingDevices = inputs
                 .OrderByDescending(device => device.IsLoopback)
@@ -328,9 +326,7 @@ public partial class MainViewModel
 
             try
             {
-                var inputs = audioDeviceService.GetRecordingDevices(host.Type);
-
-                var outputs = audioDeviceService.GetPlaybackDevices(host.Type);
+                var (inputs, outputs) = audioDeviceService.GetDevices(host.Type);
 
                 report.AppendLine();
                 report.AppendLine("RECORDING INPUTS");
