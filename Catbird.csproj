@@ -6,6 +6,7 @@
 
 		<!-- Application -->
 		<AssemblyName>Catbird</AssemblyName>
+        <ApplicationIcon>Assets/Branding/Catbird.ico</ApplicationIcon>
 		<RootNamespace>Catbird</RootNamespace>
 		<Product>Catbird</Product>
 		<Title>Catbird</Title>
@@ -46,4 +47,7 @@
         <Content Remove="__tests__\**\*" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Resource Include="Assets/Branding/Catbird.png" />
+    </ItemGroup>
 </Project>

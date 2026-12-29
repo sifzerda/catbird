@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -170,21 +169,13 @@ public partial class AudioWorkspace : UserControl
             if (!preserveEditingView)
                 vm.HasAudio = false;
 
-            if (!File.Exists(session.AudioPath))
+            var extent = storageService.InspectWorkspace(session, preserveEditingView);
+            if (extent == null)
             {
                 vm.HasAudio = false;
-
-                vm.StatusMessage = session.HasAudio
-                    ? "Recording file missing"
-                    : "Ready";
-
+                vm.StatusMessage = session.HasAudio ? "Recording file missing" : "Ready";
                 return;
             }
-
-            // Keep physical recording metadata separate from edited audio
-
-            if (!preserveEditingView)
-                storageService.RefreshSession(session);
 
             var editState = vm.ActiveEditState;
 
@@ -302,7 +293,7 @@ public partial class AudioWorkspace : UserControl
             vm.ScrollPosition = Math.Clamp(
                 vm.ScrollPosition, 0, maximumScroll);
 
-            vm.StatusMessage = storageService.GetIncompleteBytes(session) > 0
+            vm.StatusMessage = extent.Value.TrailingBytes > 0
                 ? "Incomplete final frame detected"
                 : "Ready";
 

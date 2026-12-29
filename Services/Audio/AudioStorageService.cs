@@ -25,56 +25,42 @@ public sealed class AudioStorageService
         return new AudioFileWriter(session.AudioPath, GetFormat(session));
     }
 
-    // Calculate actual number of recorded frames
+    // Capture both values from one length observation. Never cache across operations.
+    public readonly record struct AudioExtent(long Frames, long TrailingBytes);
 
-    public long GetFrameCount(RecordingSession session)
+    public AudioExtent InspectAudio(RecordingSession session)
     {
-        if (!File.Exists(session.AudioPath))
-            return 0;
-
         var format = GetFormat(session);
-
-        long fileSize = new FileInfo(session.AudioPath).Length;
-
-        return format.GetFramesFromBytes(fileSize);
+        long bytes = new FileInfo(session.AudioPath).Length;
+        return new AudioExtent(format.GetFramesFromBytes(bytes), bytes % format.BytesPerFrame);
     }
 
-    // Detect partial frames
-
-    public long GetIncompleteBytes(RecordingSession session)
+    public long ValidateRecording(RecordingSession session)
     {
-        if (!File.Exists(session.AudioPath))
-            return 0;
-
-        var format = GetFormat(session);
-
-        long fileSize = new FileInfo(session.AudioPath).Length;
-
-        return fileSize % format.BytesPerFrame;
+        var extent = InspectAudio(session);
+        if (extent.TrailingBytes != 0)
+            throw new InvalidDataException($"The recording contains {extent.TrailingBytes} incomplete bytes.");
+        if (extent.Frames < session.FrameCount)
+            throw new InvalidDataException("The recording contains fewer frames than expected.");
+        return extent.Frames;
     }
 
-    // Synchronise session with actual audio file
-
-    public void RefreshSession(RecordingSession session)
+    public AudioExtent? InspectWorkspace(RecordingSession session, bool preserveEditingView)
     {
-        if (session.IsDemo || session.RequiresRecovery)
-            return;
-
-        if (!File.Exists(session.AudioPath))
+        AudioExtent extent;
+        try { extent = InspectAudio(session); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            if (session.FrameCount > 0)
-                throw new FileNotFoundException("Session audio is missing.", session.AudioPath);
-
-            return;
+            return null;
         }
 
-        long actualFrames = GetFrameCount(session);
-
-        if (session.FrameCount != actualFrames)
+        if (!preserveEditingView && !session.IsDemo && !session.RequiresRecovery &&
+            session.FrameCount != extent.Frames)
         {
-            session.FrameCount = actualFrames;
+            session.FrameCount = extent.Frames;
             session.HasUnsavedChanges = true;
         }
+        return extent;
     }
 
     // Determine available disk space
