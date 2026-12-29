@@ -20,6 +20,8 @@ public sealed partial class WaveformRenderer : IDisposable
         return WaveformScale.ScaleAmplitude(sample, VerticalZoom);
     }
 
+    private readonly ViewportColumns leftColumns = new();
+    private readonly ViewportColumns rightColumns = new();
     private readonly WaveformCache leftCache = new();
     private readonly WaveformCache rightCache = new();
 
@@ -134,19 +136,22 @@ public sealed partial class WaveformRenderer : IDisposable
         double visibleStart = Math.Clamp(scrollPosition, 0, Math.Max(0, duration - visibleDuration));
         double visibleEnd = visibleStart + visibleDuration;
 
-        // Determine visible overview peak pairs
+        if (viewport == null)
+        {
+            // Determine visible overview peak pairs
 
-        int pairCount = audio.PeakCount / 2;
-        double pairsPerSecond = audio.FramesPerPeak > 0
-            ? (double)audio.SampleRate / audio.FramesPerPeak
-            : pairCount / duration;
-        int firstPair = Math.Clamp((int)Math.Floor(visibleStart * pairsPerSecond), 0, pairCount - 1);
-        int lastPair = Math.Clamp((int)Math.Ceiling(visibleEnd * pairsPerSecond), firstPair + 1, pairCount);
-        int startIndex = firstPair * 2;
-        int endIndex = lastPair * 2;
+            int pairCount = audio.PeakCount / 2;
+            double pairsPerSecond = audio.FramesPerPeak > 0
+                ? (double)audio.SampleRate / audio.FramesPerPeak
+                : pairCount / duration;
+            int firstPair = Math.Clamp((int)Math.Floor(visibleStart * pairsPerSecond), 0, pairCount - 1);
+            int lastPair = Math.Clamp((int)Math.Ceiling(visibleEnd * pairsPerSecond), firstPair + 1, pairCount);
+            int startIndex = firstPair * 2;
+            int endIndex = lastPair * 2;
 
-        leftCache.Build(audio.LeftChannel, columns, startIndex, endIndex);
-        rightCache.Build(audio.RightChannel, columns, startIndex, endIndex);
+            leftCache.Build(audio.LeftChannel, columns, startIndex, endIndex);
+            rightCache.Build(audio.RightChannel, columns, startIndex, endIndex);
+        }
 
         // Timeline
         DrawTimeline(canvas, width, height, visibleStart, visibleDuration);
@@ -168,7 +173,7 @@ public sealed partial class WaveformRenderer : IDisposable
             DrawViewportChannel(
                 canvas,
                 viewport,
-                viewport.LeftChannel,
+                viewport.LeftChannel, leftColumns,
                 contentWidth,
                 TimelineHeight,
                 channelHeight,
@@ -178,7 +183,7 @@ public sealed partial class WaveformRenderer : IDisposable
             DrawViewportChannel(
                 canvas,
                 viewport,
-                viewport.RightChannel,
+                viewport.RightChannel, rightColumns,
                 contentWidth,
                 TimelineHeight + channelHeight,
                 channelHeight,
@@ -361,7 +366,7 @@ public sealed partial class WaveformRenderer : IDisposable
     private void DrawViewportChannel(
         SKCanvas canvas,
         WaveformViewport viewport,
-        float[] samples,
+        float[] samples, ViewportColumns cache,
         float width,
         float top,
         float height,
@@ -413,49 +418,11 @@ public sealed partial class WaveformRenderer : IDisposable
 
         int columns = Math.Max(1, (int)width);
 
-        int stride = viewport.IsRawAudio ? 1 : 2;
-
-        int framesPerPeak = viewport.FramesPerPeak;
-
-        int count = samples.Length / stride;
-
+        cache.Update(viewport, samples, columns, firstVisibleFrame, pixelsPerFrame);
         for (int x = 0; x < columns; x++)
         {
-            double frameStart =
-                firstVisibleFrame + x / pixelsPerFrame;
-
-            double frameEnd =
-                firstVisibleFrame + (x + 1) / pixelsPerFrame;
-
-            int start = (int)Math.Floor(
-                (frameStart - viewport.FirstFrame) / framesPerPeak);
-
-            int end = (int)Math.Ceiling(
-                (frameEnd - viewport.FirstFrame) / framesPerPeak);
-
-            start = Math.Clamp(start, 0, count);
-
-            end = Math.Clamp(end, 0, count);
-
-            if (end <= start)
-                continue;
-
-            float min = float.MaxValue;
-            float max = float.MinValue;
-
-            for (int i = start; i < end; i++)
-            {
-                int index = i * stride;
-
-                float low = samples[index];
-
-                float high = viewport.IsRawAudio
-                    ? low
-                    : samples[index + 1];
-
-                min = Math.Min(min, low);
-                max = Math.Max(max, high);
-            }
+            var (min, max, present) = cache[x];
+            if (!present) continue;
 
             float y1 = centre - DisplayAmplitude(max) * amplitude;
             float y2 = centre - DisplayAmplitude(min) * amplitude;
@@ -574,6 +541,8 @@ public sealed partial class WaveformRenderer : IDisposable
 
     public void InvalidateCache()
     {
+        leftColumns.Invalidate();
+        rightColumns.Invalidate();
         leftCache.Invalidate();
         rightCache.Invalidate();
     }
@@ -584,6 +553,8 @@ public sealed partial class WaveformRenderer : IDisposable
 
     public void Dispose()
     {
+        leftColumns.Clear();
+        rightColumns.Clear();
         leftCache.Clear();
         rightCache.Clear();
 
