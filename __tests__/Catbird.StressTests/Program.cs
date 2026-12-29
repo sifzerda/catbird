@@ -18,6 +18,13 @@ internal static partial class Program
 
     private static async Task<int> Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--catbird-gate-probe" &&
+            args[1].StartsWith(@"Local\Catbird.Test.", StringComparison.Ordinal))
+        {
+            using var probe = new LaunchGate(args[1]);
+            return probe.IsPrimary ? 1 : 0;
+        }
+
         bool extended = args.Contains("--extended", StringComparer.OrdinalIgnoreCase);
 
         Console.Title = "Catbird Recording Stress Tests";
@@ -91,6 +98,7 @@ internal static partial class Program
             RunRecordingFolderTests();
             RunSessionSpaceTests();
             RunProjectBackupTests();
+            RunLaunchGateTests();
 
             // Editing-aware audio analysis
 
