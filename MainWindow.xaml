@@ -9,8 +9,8 @@
         Icon="/Catbird;component/Assets/Branding/Catbird.png"
         Width="1400"
         Height="850"
-        MinWidth="950"
-        MinHeight="650"
+        MinWidth="860"
+        MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}"
         FontFamily="{StaticResource PrimaryFont}"
@@ -135,7 +135,7 @@
 
     <!-- Application layout -->
 
-    <Grid>
+    <Grid x:Name="LayoutRoot">
         <Grid.Style>
             <Style TargetType="Grid">
                 <Style.Triggers>
@@ -160,15 +160,15 @@
 
         <!-- Menu -->
 
-        <toolbars:MenuBar Grid.Row="0"/>
+        <toolbars:MenuBar x:Name="AdaptiveMenuBar" Grid.Row="0"/>
 
         <!-- Transport -->
 
-        <toolbars:TransportToolbar Grid.Row="1"/>
+        <toolbars:TransportToolbar x:Name="AdaptiveTransportToolbar" Grid.Row="1"/>
 
         <!-- Editing -->
 
-        <toolbars:EditingToolbar Grid.Row="2"/>
+        <toolbars:EditingToolbar x:Name="AdaptiveEditingToolbar" Grid.Row="2"/>
 
         <!-- Audio devices -->
 
@@ -210,11 +210,11 @@
 
         <!-- Selection information -->
 
-        <panels:SelectionPanel Grid.Row="6"/>
+        <panels:SelectionPanel x:Name="AdaptiveSelectionPanel" Grid.Row="6"/>
 
         <!-- Status bar -->
 
-        <panels:AudioStatusBar Grid.Row="7"/>
+        <panels:AudioStatusBar x:Name="AdaptiveAudioStatusBar" Grid.Row="7"/>
 
     </Grid>
 

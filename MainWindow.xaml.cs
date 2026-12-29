@@ -12,6 +12,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var area = SystemParameters.WorkArea;
+        Width = LayoutRules.InitialExtent(Width, area.Width, MinWidth);
+        Height = LayoutRules.InitialExtent(Height, area.Height, MinHeight);
+        LayoutRoot.SizeChanged += (_, e) =>
+        {
+            if (!e.WidthChanged) return;
+            double width = e.NewSize.Width;
+            FitBar(AdaptiveMenuBar, width, 950);
+            FitBar(AdaptiveTransportToolbar, width, 1100);
+            FitBar(AdaptiveEditingToolbar, width, 1090);
+            FitBar(AdaptiveSelectionPanel, width, 1020);
+            FitBar(AdaptiveAudioStatusBar, width, 1010);
+        };
 
         viewModel = new MainViewModel();
 
@@ -24,6 +37,14 @@ public partial class MainWindow : Window
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
         Closed += MainWindow_Closed;
+    }
+
+    private static void FitBar(FrameworkElement bar, double width, double target)
+    {
+        double scale = LayoutRules.Scale(width, target);
+        if (bar.LayoutTransform.Value.M11 == scale) return;
+        bar.LayoutTransform = scale == 1 ? System.Windows.Media.Transform.Identity :
+            new System.Windows.Media.ScaleTransform(scale, scale);
     }
 
     private bool CanImportDrop(DragEventArgs e, out string[] files)

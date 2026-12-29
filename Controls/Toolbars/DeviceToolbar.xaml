@@ -53,40 +53,22 @@
             <!-- Device configuration -->
 
             <Grid IsEnabled="{Binding CanChangeDevices}">
-
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-
-                    <!-- Audio host -->
-                    <ColumnDefinition Width="155"/>
-                    <ColumnDefinition Width="10"/>
-
-                    <!-- Recording device -->
-                    <ColumnDefinition Width="2*"/>
-                    <ColumnDefinition Width="10"/>
-
-                    <!-- Playback device -->
-                    <ColumnDefinition Width="2*"/>
-                    <ColumnDefinition Width="10"/>
-
-                    <!-- Channels -->
-                    <ColumnDefinition Width="105"/>
-                    <ColumnDefinition Width="10"/>
-
-                    <!-- Sample rate -->
-                    <ColumnDefinition Width="120"/>
-                    <ColumnDefinition Width="10"/>
-
-                    <!-- Bit depth -->
-                    <ColumnDefinition Width="130"/>
-                    <ColumnDefinition Width="10"/>
-
-                    <!-- Refresh -->
-                    <ColumnDefinition Width="38"/>
-
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-
-                <!-- Audio host -->
-
+                <Grid x:Name="DeviceChoices">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="155"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
 
                     <StackPanel Orientation="Horizontal">
@@ -148,9 +130,20 @@
 
                 </StackPanel>
 
+                </Grid>
+                <Grid x:Name="FormatChoices" Grid.Column="1" Margin="10,0,0,0" MinWidth="423">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="105*" MinWidth="105"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="120*" MinWidth="120"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="130*" MinWidth="130"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="38"/>
+                    </Grid.ColumnDefinitions>
                 <!-- Channels -->
 
-                <StackPanel Grid.Column="6">
+                <StackPanel Grid.Column="0">
 
                     <TextBlock Text="CHANNELS"
                Style="{StaticResource DeviceLabel}"/>
@@ -165,7 +158,7 @@
 
                 <!-- Sample rate -->
 
-                <StackPanel Grid.Column="8">
+                <StackPanel Grid.Column="2">
 
                     <TextBlock Text="SAMPLE RATE"
                Style="{StaticResource DeviceLabel}"/>
@@ -180,7 +173,7 @@
 
                 <!-- Bit depth -->
 
-                <StackPanel Grid.Column="10">
+                <StackPanel Grid.Column="4">
 
                     <TextBlock Text="BIT DEPTH"
                Style="{StaticResource DeviceLabel}"/>
@@ -195,7 +188,7 @@
 
                 <!-- Refresh devices -->
 
-                <Button Grid.Column="12"
+                <Button Grid.Column="6"
                         Style="{StaticResource IconButton}"
                         Command="{Binding RefreshDevicesCommand}"
                         ToolTip="Refresh Audio Devices"
@@ -208,6 +201,7 @@
 
                 </Button>
 
+                </Grid>
             </Grid>
 
             <!-- Device warnings -->
