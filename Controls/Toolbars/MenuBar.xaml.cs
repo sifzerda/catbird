@@ -10,6 +10,18 @@ public partial class MenuBar : UserControl
         InitializeComponent();
     }
 
+    private void Minimise_Click(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is { } window) SystemCommands.MinimizeWindow(window);
+    }
+
+    private void Maximise_Click(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not { } window) return;
+        if (window.WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(window);
+        else SystemCommands.MaximizeWindow(window);
+    }
+
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         Window.GetWindow(this)?.Close();

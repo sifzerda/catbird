@@ -1,18 +1,73 @@
 <UserControl x:Class="Catbird.Controls.Toolbars.MenuBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
 
-    <Border Background="{StaticResource SurfaceBrush}"
+    <UserControl.Resources>
+        <Style x:Key="CaptionControl" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="41"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource ButtonHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{StaticResource BorderBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MaximiseControl" TargetType="Button" BasedOn="{StaticResource CaptionControl}">
+            <Setter Property="Content" Value="&#xE922;"/>
+            <Setter Property="ToolTip" Value="Maximise"/>
+            <Setter Property="AutomationProperties.Name" Value="Maximise"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="Maximized">
+                    <Setter Property="Content" Value="&#xE923;"/>
+                    <Setter Property="ToolTip" Value="Restore"/>
+                    <Setter Property="AutomationProperties.Name" Value="Restore"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CloseControl" TargetType="Button" BasedOn="{StaticResource CaptionControl}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C42B1C"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#A52418"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Height="42" Background="{StaticResource SurfaceBrush}"
             BorderBrush="{StaticResource DividerBrush}"
             BorderThickness="0,0,0,1"
-            Padding="10,4">
+            Padding="10,0,0,0">
 
         <Grid>
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
@@ -22,11 +77,10 @@
                         VerticalAlignment="Center"
                         Margin="4,0,20,0">
 
-                <md:PackIcon Kind="Waveform"
-                             Width="24"
-                             Height="24"
-                             Foreground="{StaticResource AccentBrush}"
-                             VerticalAlignment="Center"/>
+                <Image Source="/Catbird;component/Assets/Branding/Catbird.png"
+                       Width="26" Height="26" VerticalAlignment="Center"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       AutomationProperties.Name="Catbird"/>
 
                 <TextBlock Text="Catbird"
                            FontSize="16"
@@ -37,7 +91,7 @@
 
             <!-- Application menus -->
 
-            <Menu Grid.Column="1"
+            <Menu Grid.Column="1" shell:WindowChrome.IsHitTestVisibleInChrome="True"
                   VerticalAlignment="Center">
 
                 <!-- File -->
@@ -313,7 +367,13 @@
 
             <!-- Application tools -->
 
-            <StackPanel Grid.Column="2"
+            <Grid Grid.Column="2" Margin="12,0" IsHitTestVisible="False">
+                <TextBlock Text="{Binding ActiveSession.Name}" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
+                           VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Grid>
+
+            <StackPanel Grid.Column="3" shell:WindowChrome.IsHitTestVisibleInChrome="True"
             Orientation="Horizontal"
             VerticalAlignment="Center">
 
@@ -342,6 +402,15 @@
 
                 </Button>
 
+            </StackPanel>
+
+            <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="6,0,0,0"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource CaptionControl}" Content="&#xE921;"
+                        ToolTip="Minimise" AutomationProperties.Name="Minimise" Click="Minimise_Click"/>
+                <Button Style="{StaticResource MaximiseControl}" Click="Maximise_Click"/>
+                <Button Style="{StaticResource CloseControl}" Content="&#xE8BB;"
+                        ToolTip="Close (Alt+F4)" AutomationProperties.Name="Close" Click="Exit_Click"/>
             </StackPanel>
 
         </Grid>
