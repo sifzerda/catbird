@@ -1,4 +1,4 @@
-<UserControl x:Class="Carbon.Controls.Toolbars.EditingToolbar"
+<UserControl x:Class="Catbird.Controls.Toolbars.EditingToolbar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes">
@@ -16,6 +16,7 @@
             <Setter Property="MinHeight" Value="34"/>
             <Setter Property="Margin" Value="1,0"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
 
             <Style.Triggers>
 
@@ -28,7 +29,7 @@
 
         </Style>
 
-        <!-- Default editing icon size -->
+        <!-- Default icon size -->
 
         <Style TargetType="md:PackIcon">
 
@@ -72,14 +73,16 @@
                 <!-- History -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Undo (Ctrl+Z)">
+        Command="{Binding UndoEditCommand}"
+        ToolTip="{Binding UndoToolTip}">
 
                     <md:PackIcon Kind="Undo"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Redo (Ctrl+Y)">
+        Command="{Binding RedoEditCommand}"
+        ToolTip="{Binding RedoToolTip}">
 
                     <md:PackIcon Kind="Redo"/>
 
@@ -90,28 +93,32 @@
                 <!-- Clipboard -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Cut (Ctrl+X)">
+                        ToolTip="Cut (Ctrl+X)"
+                        Command="{Binding CutAudioCommand}">
 
                     <md:PackIcon Kind="ContentCut"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Copy (Ctrl+C)">
+                        ToolTip="Copy (Ctrl+C)"
+                        Command="{Binding CopyAudioCommand}">
 
                     <md:PackIcon Kind="ContentCopy"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Paste (Ctrl+V)">
+                        ToolTip="Paste (Ctrl+V)"
+                        Command="{Binding PasteAudioCommand}">
 
                     <md:PackIcon Kind="ContentPaste"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Delete (Del)">
+                        ToolTip="Delete (Del)"
+                        Command="{Binding DeleteAudioCommand}">
 
                     <md:PackIcon Kind="DeleteOutline"/>
 
@@ -122,6 +129,7 @@
                 <!-- Selection -->
 
                 <Button Style="{StaticResource EditButton}"
+                        Command="{Binding SelectAllCommand}"
                         ToolTip="Select All (Ctrl+A)">
 
                     <md:PackIcon Kind="SelectAll"/>
@@ -129,14 +137,25 @@
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Trim to Selection (Ctrl+T)">
+                        Command="{Binding ClearSelectionCommand}"
+                        IsEnabled="{Binding HasSelection}"
+                        ToolTip="Clear Selection (Esc)">
+
+                    <md:PackIcon Kind="SelectOff"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+                        ToolTip="Trim to Selection (Ctrl+T)"
+                        Command="{Binding TrimAudioCommand}">
 
                     <md:PackIcon Kind="Crop"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Silence Selection">
+                        ToolTip="Silence Selection"
+                        IsEnabled="False">
 
                     <md:PackIcon Kind="VolumeOff"/>
 
@@ -147,41 +166,102 @@
                 <!-- Audio processing -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Amplify or Attenuate">
+                        ToolTip="Amplify or Attenuate"
+                        Command="{Binding AmplifyCommand}">
 
                     <md:PackIcon Kind="VolumeHigh"/>
 
                 </Button>
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Normalise Audio">
+                        ToolTip="Normalise Audio"
+                        Command="{Binding NormaliseCommand}">
 
                     <md:PackIcon Kind="Equalizer"/>
 
                 </Button>
+
+                <!-- Vertical zoom controls -->
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding VerticalZoomOutCommand}"
+        ToolTip="Decrease Waveform Height">
+
+                    <md:PackIcon Kind="ArrowCollapseVertical"/>
+
+                </Button>
+
+                <TextBlock Text="{Binding VerticalZoomPercentage}"
+           Style="{StaticResource MeasurementText}"
+           TextAlignment="Center"
+           VerticalAlignment="Center"
+           Width="76"
+           ToolTip="Vertical Waveform Magnification"/>
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding VerticalZoomInCommand}"
+        ToolTip="Increase Waveform Height">
+
+                    <md:PackIcon Kind="ArrowExpandVertical"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding FitVerticalZoomCommand}"
+        IsEnabled="{Binding HasAudio}"
+        ToolTip="Fit Waveform Vertically">
+
+                    <md:PackIcon Kind="FitToScreen"/>
+
+                </Button>
+
+                <Button Style="{StaticResource EditButton}"
+        Command="{Binding ResetVerticalZoomCommand}"
+        ToolTip="Reset Waveform Height">
+
+                    <md:PackIcon Kind="Restore"/>
+
+                </Button>
+
+                <!-- Separate vertical and horizontal zoom -->
+
+                <Border Width="1"
+        Height="22"
+        Background="{StaticResource BorderBrush}"
+        Margin="10,0"/>
 
             </StackPanel>
 
             <!-- Zoom controls -->
 
             <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center">
+            Orientation="Horizontal"
+            VerticalAlignment="Center">
+
+                <!-- Zoom out -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Zoom Out">
+            Command="{Binding ZoomOutCommand}"
+            IsEnabled="{Binding IsZoomed}"
+            ToolTip="Zoom Out (Ctrl+-)">
 
                     <md:PackIcon Kind="MagnifyMinus"/>
 
                 </Button>
 
-                <TextBlock Text="100%"
-                           Style="{StaticResource MeasurementText}"
-                           TextAlignment="Center"
-                           Width="54"/>
+                <!-- Zoom percentage -->
+
+                <TextBlock Text="{Binding ZoomPercentage}"
+           Style="{StaticResource MeasurementText}"
+           TextAlignment="Center"
+           Width="110"/>
+
+                <!-- Zoom in -->
 
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Zoom In">
+            Command="{Binding ZoomInCommand}"
+            IsEnabled="{Binding HasAudio}"
+            ToolTip="Zoom In (Ctrl++)">
 
                     <md:PackIcon Kind="MagnifyPlus"/>
 
@@ -189,8 +269,23 @@
 
                 <Border Style="{StaticResource ToolbarDivider}"/>
 
+                <!-- Zoom to selection -->
+
                 <Button Style="{StaticResource EditButton}"
-                        ToolTip="Fit Audio to Window">
+            Command="{Binding ZoomToSelectionCommand}"
+            IsEnabled="{Binding HasSelection}"
+            ToolTip="Zoom to Selection (Ctrl+1)">
+
+                    <md:PackIcon Kind="Magnify"/>
+
+                </Button>
+
+                <!-- Fit to window -->
+
+                <Button Style="{StaticResource EditButton}"
+            Command="{Binding FitToWindowCommand}"
+            IsEnabled="{Binding IsZoomed}"
+            ToolTip="Fit Audio to Window (Ctrl+0)">
 
                     <md:PackIcon Kind="FitToScreenOutline"/>
 

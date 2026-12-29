@@ -1,0 +1,53 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+
+		<!-- Application -->
+		<AssemblyName>Catbird</AssemblyName>
+        <ApplicationIcon>Assets/Branding/Catbird.ico</ApplicationIcon>
+		<RootNamespace>Catbird</RootNamespace>
+		<Product>Catbird</Product>
+		<Title>Catbird</Title>
+		<Authors>sifzerda</Authors>
+		<Company>sifzerda</Company>
+		<Copyright>Copyright © 2026 sifzerda</Copyright>
+
+		<!-- Version -->
+		<Version>0.1.0</Version>
+		<AssemblyVersion>0.1.0.0</AssemblyVersion>
+		<FileVersion>0.1.0.0</FileVersion>
+
+		<!-- Project -->
+		<Description>Lightweight stereo audio recorder and waveform editor.</Description>
+		<RepositoryUrl>https://github.com/sifzerda/catbird</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+
+		<!-- Framework -->
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+		<PackageReference Include="MaterialDesignThemes" Version="5.4.0" />
+		<PackageReference Include="NAudio" Version="3.4.0" />
+		<PackageReference Include="NAudio.Asio" Version="3.4.0" />
+		<PackageReference Include="SkiaSharp.Views.WPF" Version="4.159.0" />
+	</ItemGroup>
+
+    <!-- Exclude automated testing projects -->
+    <ItemGroup>
+        <Compile Remove="__tests__\**\*.cs" />
+        <EmbeddedResource Remove="__tests__\**\*" />
+        <None Remove="__tests__\**\*" />
+        <Page Remove="__tests__\**\*.xaml" />
+        <Content Remove="__tests__\**\*" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Resource Include="Assets/Branding/Catbird.png" />
+    </ItemGroup>
+</Project>

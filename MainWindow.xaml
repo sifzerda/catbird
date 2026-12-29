@@ -1,88 +1,220 @@
-﻿<Window x:Class="Carbon.MainWindow"
+<Window x:Class="Catbird.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:toolbars="clr-namespace:Carbon.Controls.Toolbars"
-        xmlns:workspace="clr-namespace:Carbon.Controls.Workspace"
+        xmlns:toolbars="clr-namespace:Catbird.Controls.Toolbars"
+        xmlns:workspace="clr-namespace:Catbird.Controls.Workspace"
+        xmlns:panels="clr-namespace:Catbird.Controls.Panels"
         Title="{Binding ApplicationTitle}"
+        Icon="/Catbird;component/Assets/Branding/Catbird.png"
         Width="1400"
         Height="850"
-        MinWidth="950"
-        MinHeight="600"
+        MinWidth="860"
+        MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}"
         FontFamily="{StaticResource PrimaryFont}"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
-    <Grid>
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="37" ResizeBorderThickness="5"
+                      GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
 
+    <!-- Keyboard shortcuts -->
+
+    <Window.InputBindings>
+        <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding OpenPreferencesCommand}"/>
+        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportAudioCommand}"/>
+        <KeyBinding Key="E" Modifiers="Control+Alt" Command="{Binding ExportSelectionCommand}"/>
+
+        <KeyBinding Key="A" Modifiers="Control+Shift" Command="{Binding AnalyseAudioCommand}"/>
+
+        <KeyBinding Key="D" Modifiers="Control+Shift" Command="{Binding ShowRecordingDiagnosticsCommand}"/>
+
+        <KeyBinding Key="P" Command="{Binding TransportPauseCommand}"/>
+
+        <KeyBinding Key="R" Command="{Binding RecordCommand}"/>
+
+        <KeyBinding Key="E" Modifiers="Control+Shift" Command="{Binding ShowEditingDiagnosticsCommand}"/>
+
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewSessionCommand}"/>
+
+        <KeyBinding Key="M" Modifiers="Control" Command="{Binding OpenRecordingManagerCommand}"/>
+
+        <KeyBinding Key="R" Modifiers="Control" Command="{Binding RefreshDevicesCommand}"/>
+
+        <KeyBinding Key="Tab" Modifiers="Control" Command="{Binding NextSessionCommand}"/>
+
+        <KeyBinding Key="Tab" Modifiers="Control+Shift" Command="{Binding PreviousSessionCommand}"/>
+
+        <KeyBinding Key="A" Modifiers="Control" Command="{Binding SelectAllCommand}"/>
+
+        <KeyBinding Key="W" Modifiers="Control" Command="{Binding CloseSessionCommand}"/>
+
+        <KeyBinding Key="I" Modifiers="Control" Command="{Binding ImportAudioCommand}"/>
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenProjectCommand}"/>
+
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveProjectCommand}"/>
+
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding SaveProjectAsCommand}"/>
+        
+        <KeyBinding Key="F2" Command="{Binding RenameSessionCommand}"/>
+
+        <KeyBinding Key="T" Modifiers="Control+Shift" Command="{Binding ReopenClosedSessionCommand}"/>
+
+        <KeyBinding Key="Escape" Command="{Binding ClearSelectionCommand}"/>
+
+        <KeyBinding Key="C" Modifiers="Control" Command="{Binding CopyAudioCommand}"/>
+        <KeyBinding Key="X" Modifiers="Control" Command="{Binding CutAudioCommand}"/>
+        <KeyBinding Key="V" Modifiers="Control" Command="{Binding PasteAudioCommand}"/>
+        <KeyBinding Key="Delete" Command="{Binding DeleteAudioCommand}"/>
+
+        <KeyBinding Key="T" Modifiers="Control" Command="{Binding TrimAudioCommand}"/>
+
+        <!-- Editing history -->
+
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoEditCommand}"/>
+
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoEditCommand}"/>
+
+        <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding RedoEditCommand}"/>
+
+        <!-- Playback controls -->
+
+        <KeyBinding Key="Space" Command="{Binding TogglePlaybackCommand}"/>
+
+        <KeyBinding Key="Home" Command="{Binding SkipToBeginningCommand}"/>
+
+        <KeyBinding Key="End" Command="{Binding SkipToEndCommand}"/>
+
+        <!-- Short playback navigation -->
+
+        <KeyBinding Key="Left" Command="{Binding SeekBackwardCommand}"/>
+
+        <KeyBinding Key="Right" Command="{Binding SeekForwardCommand}"/>
+
+        <!-- Play entire recording while retaining selection -->
+
+        <KeyBinding Key="Space" Modifiers="Control" Command="{Binding PlayEntireRecordingCommand}"/>
+
+        <!-- Large playback navigation -->
+
+        <KeyBinding Key="Left" Modifiers="Shift" Command="{Binding SeekBackwardLargeCommand}"/>
+
+        <KeyBinding Key="Right" Modifiers="Shift" Command="{Binding SeekForwardLargeCommand}"/>
+
+        <!-- Zoom in -->
+
+        <KeyBinding Key="OemPlus" Modifiers="Control" Command="{Binding ZoomInCommand}"/>
+
+        <KeyBinding Key="OemPlus" Modifiers="Control+Shift" Command="{Binding ZoomInCommand}"/>
+
+        <KeyBinding Key="Add" Modifiers="Control" Command="{Binding ZoomInCommand}"/>
+
+        <!-- Zoom out -->
+
+        <KeyBinding Key="OemMinus" Modifiers="Control" Command="{Binding ZoomOutCommand}"/>
+
+        <KeyBinding Key="Subtract" Modifiers="Control" Command="{Binding ZoomOutCommand}"/>
+
+        <!-- Fit to window -->
+
+        <KeyBinding Key="D0" Modifiers="Control" Command="{Binding FitToWindowCommand}"/>
+
+        <!-- Zoom to selection -->
+
+        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding ZoomToSelectionCommand}"/>
+
+        <!-- Toggle loop playback -->
+
+        <KeyBinding Key="L" Command="{Binding ToggleLoopCommand}"/>
+        
+    </Window.InputBindings>
+
+    <!-- Application layout -->
+
+    <Grid x:Name="LayoutRoot">
+        <Grid.Style>
+            <Style TargetType="Grid">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="Maximized">
+                        <Setter Property="Margin" Value="8"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Grid.Style>
         <Grid.RowDefinitions>
 
-            <!-- Menu bar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Transport toolbar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Editing toolbar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Device toolbar -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Audio workspace -->
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-
-            <!-- Selection panel -->
             <RowDefinition Height="Auto"/>
-
-            <!-- Status bar -->
             <RowDefinition Height="Auto"/>
 
         </Grid.RowDefinitions>
 
-        <!-- Menu bar -->
+        <!-- Menu -->
 
-        <toolbars:MenuBar Grid.Row="0"/>
+        <toolbars:MenuBar x:Name="AdaptiveMenuBar" Grid.Row="0"/>
 
-        <!-- Transport toolbar -->
+        <!-- Transport -->
 
-        <toolbars:TransportToolbar Grid.Row="1"/>
+        <toolbars:TransportToolbar x:Name="AdaptiveTransportToolbar" Grid.Row="1"/>
 
-        <!-- Editing toolbar -->
+        <!-- Editing -->
 
-        <toolbars:EditingToolbar Grid.Row="2"/>
+        <toolbars:EditingToolbar x:Name="AdaptiveEditingToolbar" Grid.Row="2"/>
 
-        <!-- Device toolbar -->
+        <!-- Audio devices -->
 
         <toolbars:DeviceToolbar Grid.Row="3"/>
 
-        <!-- Audio workspace -->
+        <!-- Recording tabs -->
 
-        <workspace:AudioWorkspace Grid.Row="4"
+        <panels:SessionTabs Grid.Row="4"/>
+
+        <!-- Waveform -->
+
+        <workspace:AudioWorkspace Grid.Row="5"
                                   Margin="12"/>
 
-        <!-- Temporary status bar -->
-
-        <Border Grid.Row="6"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderBrush}"
-                BorderThickness="0,1,0,0"
-                Padding="16,8">
-
-            <Grid>
-
-                <TextBlock Text="{Binding StatusMessage}"
-                           FontSize="12"
-                           Foreground="{StaticResource PlayingBrush}"/>
-
-                <TextBlock Text="Carbon"
-                           Style="{StaticResource SecondaryText}"
-                           HorizontalAlignment="Right"/>
-
-            </Grid>
-
+        <Border Grid.Row="5" VerticalAlignment="Bottom" Margin="22" Padding="16,12"
+                Background="{StaticResource SurfaceBrush}" CornerRadius="6" Panel.ZIndex="10">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding ImportBatchActive}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Cancel import" Margin="18,0,0,0"
+                        Command="{Binding ImportAudioCancelCommand}"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding ImportCaption}" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                    <ProgressBar Height="6" Maximum="100" Value="{Binding ImportPercent, Mode=OneWay}"
+                                 IsIndeterminate="{Binding ImportPending}" Foreground="{StaticResource AccentBrush}"
+                                 AutomationProperties.Name="Current file import progress"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
+
+        <!-- Selection information -->
+
+        <panels:SelectionPanel x:Name="AdaptiveSelectionPanel" Grid.Row="6"/>
+
+        <!-- Status bar -->
+
+        <panels:AudioStatusBar x:Name="AdaptiveAudioStatusBar" Grid.Row="7"/>
 
     </Grid>
 

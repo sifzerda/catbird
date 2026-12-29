@@ -87,7 +87,7 @@
 
     <!-- Horizontal slider -->
 
-    <Style x:Key="CarbonSlider" TargetType="Slider">
+    <Style x:Key="CatbirdSlider" TargetType="Slider">
 
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="80"/>

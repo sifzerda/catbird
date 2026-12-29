@@ -1,0 +1,17 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.{cs,csproj,sln,slnx,props,targets,xaml,resx}]
+end_of_line = crlf
+
+[*.{ps1,bat,cmd}]
+end_of_line = crlf
+
+[*.{json,md,yml,yaml,sh}]
+end_of_line = lf
+
+[{.gitattributes,.editorconfig}]
+end_of_line = lf

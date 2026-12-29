@@ -1,0 +1,44 @@
+<Window x:Class="Catbird.Views.MetronomeWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Catbird - Metronome" Width="430" SizeToContent="Height"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+ Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+ FontFamily="{StaticResource PrimaryFont}">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="22">
+   <TextBlock Text="Metronome" Style="{StaticResource HeadingText}"/>
+   <StackPanel x:Name="TimingControls">
+   <Grid Margin="0,14">
+    <Button HorizontalAlignment="Left" Content="−" Width="42" Click="Slower" AutomationProperties.Name="Decrease tempo"/>
+    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding ElementName=Tempo, Path=Value, StringFormat={}{0:F0} BPM}" FontSize="26" Foreground="{StaticResource AccentBrush}"/>
+    <Button HorizontalAlignment="Right" Content="+" Width="42" Click="Faster" AutomationProperties.Name="Increase tempo"/>
+   </Grid>
+   <Slider x:Name="Tempo" Minimum="30" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Tempo"/>
+   <DockPanel Margin="0,16,0,8">
+    <Button DockPanel.Dock="Right" Content="Tap tempo" Click="Tap" Margin="12,0,0,0"/>
+    <ComboBox x:Name="Signature" AutomationProperties.Name="Time signature"/>
+   </DockPanel>
+   </StackPanel>
+   <CheckBox x:Name="Accent" Content="Accent the first beat" Foreground="{StaticResource TextPrimaryBrush}"/>
+   <TextBlock Text="{Binding ElementName=Gain, Path=Value, StringFormat='Click volume  {0:F0}%'}" Margin="0,16,0,6"/>
+   <Slider x:Name="Gain" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Click volume"/>
+   <TextBlock Text="CLICK OUTPUT" Style="{StaticResource LabelText}" Margin="0,16,0,6"/>
+   <ComboBox x:Name="Output" DisplayMemberPath="DisplayName" AutomationProperties.Name="Click output"/>
+   <TextBlock TextWrapping="Wrap" Foreground="{StaticResource WarningBrush}" Margin="0,12,0,0"
+     Text="Stereo Mix or loopback may record this click. Choose a separate headphone output and make a short test recording."/>
+   <StackPanel x:Name="LinkControls">
+    <CheckBox x:Name="Follow" Content="Follow Record while this window is open"
+              Foreground="{StaticResource TextPrimaryBrush}" Margin="0,8"/>
+    <ComboBox x:Name="Lead" IsEnabled="{Binding ElementName=Follow, Path=IsChecked}" AutomationProperties.Name="Count-in">
+     <ComboBoxItem Content="No count-in"/>
+     <ComboBoxItem Content="1 bar"/>
+     <ComboBoxItem Content="2 bars"/>
+     <ComboBoxItem Content="4 bars"/>
+    </ComboBox>
+   </StackPanel>
+   <TextBlock x:Name="Info" Margin="0,10" TextWrapping="Wrap"/>
+   <Button x:Name="Toggle" Content="Start metronome" Style="{StaticResource PrimaryButton}" Click="ToggleClick"/>
+  </StackPanel>
+ </ScrollViewer>
+</Window>
