@@ -8,7 +8,14 @@ namespace Catbird.Services;
 public partial class SessionManager : ObservableObject
 {
     private readonly SessionStorageService storage;
-    private readonly SessionCleanupService cleanup;
+    private SessionCleanupService CleanupFor(RecordingSession session)
+    {
+        string? parent = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(session.SessionDirectory));
+        string root = storage.Folders.Roots.FirstOrDefault(path =>
+            string.Equals(parent, path, StringComparison.OrdinalIgnoreCase))
+            ?? throw new System.IO.IOException("Unknown recording storage location.");
+        return new SessionCleanupService(root);
+    }
     private readonly RecordingRecoveryService recoveryService = new();
 
     public List<RecoveryResult> RecoveryResults { get; } = new();
@@ -26,7 +33,6 @@ public partial class SessionManager : ObservableObject
     public SessionManager(SessionStorageService storage)
     {
         this.storage = storage;
-        cleanup = new SessionCleanupService(storage.SessionsDirectory);
     }
 
     // Active tab highlighting
@@ -283,7 +289,7 @@ public partial class SessionManager : ObservableObject
 
     public long GetSessionSize(RecordingSession session)
     {
-        return cleanup.GetSessionSize(session);
+        return CleanupFor(session).GetSessionSize(session);
     }
 
     // Permanently discard recording
@@ -310,7 +316,7 @@ public partial class SessionManager : ObservableObject
 
         try
         {
-            cleanup.Discard(session);
+            CleanupFor(session).Discard(session);
         }
         catch
         {

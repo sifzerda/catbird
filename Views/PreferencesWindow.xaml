@@ -74,7 +74,12 @@
      <TextBlock x:Name="Example" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}"/>
      <TextBlock Text="SESSION STORAGE" Style="{StaticResource Field}"/>
      <TextBlock x:Name="Storage" TextWrapping="Wrap"/>
-     <Button Content="Open folder" Click="OpenStorage" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+     <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap" Text="Choose a parent folder for Catbird Sessions. New recordings and imports use it after Save. Existing sessions stay in place."/>
+     <WrapPanel Margin="0,8,0,0">
+      <Button Content="Choose folder..." Click="ChooseStorage" Margin="0,0,8,4"/>
+      <Button Content="Use default" Click="DefaultStorage" Margin="0,0,8,4"/>
+      <Button Content="Open current folder" Click="OpenStorage" Margin="0,0,0,4"/>
+     </WrapPanel>
     </StackPanel>
     <StackPanel Visibility="{Binding IsChecked, ElementName=ExportTab, Converter={StaticResource SectionVisibility}}">
      <TextBlock Text="Export" Style="{StaticResource HeadingText}"/>

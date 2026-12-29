@@ -74,11 +74,7 @@ public partial class MainViewModel
         {
             string fullPath = Path.GetFullPath(destination);
 
-            string sessionRoot = Path.GetFullPath(
-                SessionStorageDirectory).TrimEnd(
-                    Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-
-            if (fullPath.StartsWith(sessionRoot, StringComparison.OrdinalIgnoreCase))
+            if (sessionStorage.Folders.Contains(fullPath))
             {
                 throw new InvalidOperationException(
                     "Choose a location outside Catbird's internal session storage.");

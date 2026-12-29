@@ -53,6 +53,22 @@ public partial class PreferencesWindow : Window
         catch (FormatException ex) { Example.Text = ex.Message; }
     }
 
+    private string? pendingFolder;
+
+    private void ChooseStorage(object sender, RoutedEventArgs e)
+    {
+        var picker = new OpenFolderDialog { Title = "Choose a parent folder for Catbird Sessions" };
+        if (picker.ShowDialog(this) != true) return;
+        pendingFolder = RecordingFolders.FromParent(picker.FolderName);
+        Storage.Text = pendingFolder;
+    }
+
+    private void DefaultStorage(object sender, RoutedEventArgs e)
+    {
+        pendingFolder = model.DefaultRecordingFolder;
+        Storage.Text = pendingFolder;
+    }
+
     private void OpenStorage(object sender, RoutedEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo(model.SessionStorageDirectory) { UseShellExecute = true }); }
@@ -73,6 +89,7 @@ public partial class PreferencesWindow : Window
         LoopChoice.IsChecked = false;
         TemplateBox.Text = RecordingNames.Default;
         ShowExport(new ExportPreferences());
+        DefaultStorage(sender, e);
         Notice.Text = "Defaults selected for all three sections, including 100% volume. Save to apply.";
     }
 
@@ -101,7 +118,8 @@ public partial class PreferencesWindow : Window
             exports.FlacBits = Bits[FlacChoice.SelectedIndex];
             exports.CompressionIndex = CompressionChoice.SelectedIndex;
             exports.Folder = folder;
-            model.CommitPreferences(host, Level.Value / 100, LoopChoice.IsChecked == true, pattern, exports);
+            model.SaveWithRecordingFolder(pendingFolder, () =>
+                model.CommitPreferences(host, Level.Value / 100, LoopChoice.IsChecked == true, pattern, exports));
             DialogResult = true;
         }
         catch (Exception ex) { Notice.Text = ex.Message; }

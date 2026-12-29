@@ -8,21 +8,19 @@ public sealed class SessionStorageService
 {
     private readonly SessionMetadataService metadataService = new();
 
-    public string SessionsDirectory { get; }
+    public RecordingFolders Folders { get; }
+    public string SessionsDirectory => Folders.Active;
 
     public List<string> LoadErrors { get; } = new();
 
     public List<string> MetadataRecoveryMessages { get; } = new();
 
-    public SessionStorageService()
+    public SessionStorageService() : this(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Catbird")) { }
+
+    public SessionStorageService(string settingsDirectory)
     {
-        string appData = Environment.GetFolderPath(
-            Environment.SpecialFolder.LocalApplicationData);
-
-        SessionsDirectory = Path.Combine(
-            appData, "Catbird", "Sessions");
-
-        Directory.CreateDirectory(SessionsDirectory);
+        Folders = new RecordingFolders(settingsDirectory);
     }
 
     // Create a new session
@@ -66,8 +64,9 @@ public sealed class SessionStorageService
 
         var sessions = new List<RecordingSession>();
 
-        foreach (string directory in
-            Directory.EnumerateDirectories(SessionsDirectory))
+        if (Folders.Warning is string warning) LoadErrors.Add(warning);
+        var seen = new HashSet<Guid>();
+        foreach (string directory in Folders.Discover(LoadErrors))
         {
             if (Path.GetFileName(directory).StartsWith(
                 ".discard-", StringComparison.OrdinalIgnoreCase))
@@ -80,6 +79,8 @@ public sealed class SessionStorageService
 
             try
             {
+                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Skipping linked session directory.");
                 var metadata = metadataService.Load(
                     directory, out string? recoveryMessage);
 
@@ -96,7 +97,8 @@ public sealed class SessionStorageService
                 var session = new RecordingSession(
                     metadata, directory);
 
-                sessions.Add(session);
+                if (seen.Add(session.Id)) sessions.Add(session);
+                else LoadErrors.Add($"Duplicate session ID skipped: {directory}");
             }
             catch (Exception ex) when (
                 ex is IOException ||

@@ -22,6 +22,16 @@ public partial class MainViewModel
         if (window.ShowDialog() == true) StatusMessage = "Preferences saved";
     }
 
+    internal string DefaultRecordingFolder => sessionStorage.Folders.Default;
+
+    internal void SaveWithRecordingFolder(string? folder, Action commit)
+    {
+        if (IsSessionBusy) throw new InvalidOperationException("Stop the transport before changing storage.");
+        if (folder == null) { commit(); return; }
+        sessionStorage.Folders.Apply(folder, commit);
+        OnPropertyChanged(nameof(SessionStorageDirectory));
+    }
+
     internal void CommitPreferences(AudioHostInfo host, double volume, bool loop, string pattern, ExportPreferences exports)
     {
         if (IsSessionBusy) throw new InvalidOperationException("Stop the transport before saving preferences.");
