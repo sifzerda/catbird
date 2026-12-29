@@ -130,6 +130,9 @@
           InputGestureText="Ctrl+O"
           Command="{Binding OpenProjectCommand}"/>
 
+                    <MenuItem Header="Restore Project Backup..."
+                              Command="{Binding RestoreProjectBackupCommand}"/>
+
                     <Separator/>
 
                     <MenuItem Header="Save Project"

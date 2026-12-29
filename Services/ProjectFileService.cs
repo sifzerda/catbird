@@ -110,7 +110,7 @@ public sealed class ProjectFileService
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            File.Move(temporaryPath, destination, true);
+            ProjectBackups.Publish(temporaryPath, destination, cancellationToken);
         }
         finally
         {

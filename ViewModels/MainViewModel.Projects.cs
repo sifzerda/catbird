@@ -154,7 +154,26 @@ public partial class MainViewModel
         await OpenProjectPathAsync(dialog.FileName);
     }
 
-    private async Task OpenProjectPathAsync(string path)
+    [RelayCommand]
+    private async Task RestoreProjectBackupAsync()
+    {
+        if (IsSessionBusy) return;
+        var picker = new OpenFileDialog
+        {
+            Title = "Restore a backup as a separate recording (timestamps in UTC)",
+            Filter = "Catbird backups (*.cbbackup)|*.cbbackup",
+            CheckFileExists = true
+        };
+        if (ActiveSession?.ProjectPath is string project && !string.IsNullOrWhiteSpace(project))
+        {
+            string folder = ProjectBackups.Folder(project);
+            if (Directory.Exists(folder)) picker.InitialDirectory = folder;
+        }
+        if (picker.ShowDialog(Application.Current.MainWindow) == true && !IsSessionBusy)
+            await OpenProjectPathAsync(picker.FileName, restore: true);
+    }
+
+    private async Task OpenProjectPathAsync(string path, bool restore = false)
     {
         try
         {
@@ -164,12 +183,13 @@ public partial class MainViewModel
 
             StatusMessage = "Opening project...";
 
-            var session = await projectFileService.OpenAsync(
-                path,
-                SessionStorageDirectory);
+            var session = restore
+                ? await ProjectBackups.RestoreAsync(path, SessionStorageDirectory)
+                : await projectFileService.OpenAsync(path, SessionStorageDirectory);
 
             sessionManager.ImportSession(session);
-            History.Touch(path);
+            if (restore) StatusMessage = "Backup restored as a separate recording. Save to choose a project file.";
+            else History.Touch(path);
         }
         catch (Exception ex)
         {
