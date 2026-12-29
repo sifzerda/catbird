@@ -9,6 +9,7 @@ internal static partial class Program
 {
     private static void RunBufferReuseTests()
     {
+        RunLivePeakRegressionTests();
         foreach (int channels in new[] { 1, 2 })
         {
             Run($"Waveform buffer boundaries and retained views ({channels} channels)", () =>

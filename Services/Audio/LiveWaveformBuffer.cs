@@ -74,45 +74,59 @@ public sealed class LiveWaveformBuffer
                 throw new InvalidOperationException(
                     "The live waveform has not been initialised.");
 
-            for (int i = 0; i < samples.Length; i += channels)
+            int offset = 0;
+            while (offset < samples.Length)
             {
-                float left = samples[i];
+                // Keep the fractional phase between blocks (e.g. 221 then 220 at 44.1 kHz).
+                int untilPeak = 1 + (sampleRate - accumulatedFrames - 1) / PeaksPerSecond;
+                int frames = Math.Min(untilPeak, (samples.Length - offset) / channels);
+                int end = offset + frames * channels;
+                float lo = float.PositiveInfinity, hi = float.NegativeInfinity;
+                float rightLo = float.PositiveInfinity, rightHi = float.NegativeInfinity;
 
-                float right = channels == 2
-                    ? samples[i + 1]
-                    : left;
+                if (channels == 1)
+                {
+                    for (; offset < end; offset++)
+                    {
+                        float value = samples[offset];
+                        if (!float.IsFinite(value)) value = 0;
+                        lo = Math.Min(lo, value);
+                        hi = Math.Max(hi, value);
+                    }
+                    rightLo = lo;
+                    rightHi = hi;
+                }
+                else
+                {
+                    for (; offset < end; offset += 2)
+                    {
+                        float left = samples[offset], right = samples[offset + 1];
+                        if (!float.IsFinite(left)) left = 0;
+                        if (!float.IsFinite(right)) right = 0;
+                        lo = Math.Min(lo, left);
+                        hi = Math.Max(hi, left);
+                        rightLo = Math.Min(rightLo, right);
+                        rightHi = Math.Max(rightHi, right);
+                    }
+                }
 
-                if (!float.IsFinite(left))
-                    left = 0;
+                // Meter values belong to this callback only. The preview can span callbacks.
+                leftPeak = Math.Max(leftPeak, Math.Max(Math.Abs(lo), Math.Abs(hi)));
+                rightPeak = Math.Max(rightPeak, Math.Max(Math.Abs(rightLo), Math.Abs(rightHi)));
+                leftMin = Math.Min(leftMin, lo);
+                leftMax = Math.Max(leftMax, hi);
+                rightMin = Math.Min(rightMin, rightLo);
+                rightMax = Math.Max(rightMax, rightHi);
 
-                if (!float.IsFinite(right))
-                    right = 0;
-
-                // Recording meter peaks
-
-                leftPeak = Math.Max(leftPeak, Math.Abs(left));
-
-                rightPeak = Math.Max(rightPeak, Math.Abs(right));
-
-                // Signed waveform amplitudes
-
-                leftMin = Math.Min(leftMin, left);
-                leftMax = Math.Max(leftMax, left);
-
-                rightMin = Math.Min(rightMin, right);
-                rightMax = Math.Max(rightMax, right);
-
-                totalFrames++;
-
-                accumulatedFrames += PeaksPerSecond;
-
-                if (accumulatedFrames >= sampleRate)
+                long phase = accumulatedFrames + (long)frames * PeaksPerSecond;
+                if (phase >= sampleRate)
                 {
                     StorePeak();
-
-                    accumulatedFrames -= sampleRate;
+                    phase -= sampleRate;
                 }
+                accumulatedFrames = (int)phase;
             }
+            totalFrames += samples.Length / channels;
         }
 
         return (leftPeak, rightPeak);
