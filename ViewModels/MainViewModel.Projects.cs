@@ -112,6 +112,7 @@ public partial class MainViewModel
 
             sessionStorage.SaveMetadata(session);
 
+            History.Touch(fullPath);
             StatusMessage = "Project saved";
 
             return true;
@@ -153,6 +154,11 @@ public partial class MainViewModel
         if (dialog.ShowDialog(Application.Current.MainWindow) != true)
             return;
 
+        await OpenProjectPathAsync(dialog.FileName);
+    }
+
+    private async Task OpenProjectPathAsync(string path)
+    {
         try
         {
             IsProjectBusy = true;
@@ -162,10 +168,11 @@ public partial class MainViewModel
             StatusMessage = "Opening project...";
 
             var session = await projectFileService.OpenAsync(
-                dialog.FileName,
+                path,
                 SessionStorageDirectory);
 
             sessionManager.ImportSession(session);
+            History.Touch(path);
         }
         catch (Exception ex)
         {

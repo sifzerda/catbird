@@ -36,6 +36,7 @@ public partial class MainViewModel
         InitialiseDeviceMonitoring();
         InitialisePlayback();
         InitialiseEditing();
+        _ = History;
 
     }
 
@@ -47,6 +48,7 @@ public partial class MainViewModel
             return;
 
         RestoreWorkspaceState();
+        if (history != null) RememberRecording(ActiveSession);
 
         OnPropertyChanged(nameof(ActiveSession));
     }

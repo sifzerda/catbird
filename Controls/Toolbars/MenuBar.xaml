@@ -162,6 +162,10 @@
 
                 </MenuItem>
 
+                <MenuItem Header="_Recent" SubmenuOpened="Recent_Opened">
+                    <MenuItem Header="No recent items" IsEnabled="False"/>
+                </MenuItem>
+
                 <!-- Edit -->
 
                 <MenuItem Header="_Edit">

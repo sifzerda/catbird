@@ -243,6 +243,7 @@ public partial class MainViewModel
 
             if (HasAudio)
             {
+                RememberRecording(session);
                 StatusMessage = "Recording complete";
                 AudioChanged?.Invoke(this, EventArgs.Empty);
             }

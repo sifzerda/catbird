@@ -82,6 +82,7 @@ internal static partial class Program
             RunMetronomeTests();
             RunPreferencesTests();
             RunDialogTests();
+            RunRecentTests();
 
             // Editing-aware audio analysis
 
