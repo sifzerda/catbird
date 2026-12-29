@@ -1,15 +1,33 @@
 ﻿using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Catbird.Models;
 
 namespace Catbird.Services;
 
 public sealed class SessionMetadataService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions JsonOptions = CreateOptions();
+
+    // Enforce presence during deserialisation without changing other metadata consumers.
+    private static JsonSerializerOptions CreateOptions()
     {
-        WriteIndented = true
-    };
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(info =>
+        {
+            if (info.Type != typeof(RecordingSessionMetadata)) return;
+            foreach (var property in info.Properties)
+            {
+                if (property.Name is nameof(RecordingSessionMetadata.Id)
+                    or nameof(RecordingSessionMetadata.SampleRate)
+                    or nameof(RecordingSessionMetadata.Channels)
+                    or nameof(RecordingSessionMetadata.BitsPerSample)
+                    or nameof(RecordingSessionMetadata.FrameCount))
+                    property.IsRequired = true;
+            }
+        });
+        return new JsonSerializerOptions { WriteIndented = true, TypeInfoResolver = resolver };
+    }
 
     // Save metadata using a temporary file and backup
 
@@ -89,9 +107,6 @@ public sealed class SessionMetadataService
     public RecordingSessionMetadata Load(string directory, out string? recoveryMessage)
     {
         string path = Path.Combine(directory, "session.json");
-        string temporaryPath = path + ".tmp";
-        string backupPath = path + ".bak";
-
         recoveryMessage = null;
 
         if (TryRead(path, directory, out var primary, out var primaryError))
@@ -100,20 +115,17 @@ public sealed class SessionMetadataService
         // A primary file locked by another process should not be replaced
 
         if (primaryError is UnauthorizedAccessException ||
-    (primaryError is IOException &&
-     primaryError is not FileNotFoundException))
-{
-    throw primaryError;
-}
+            (primaryError is IOException && primaryError is not FileNotFoundException))
+            throw primaryError;
 
-        if (TryRead(temporaryPath, directory, out var temporary, out _))
+        if (TryRead(path + ".tmp", directory, out var temporary, out _))
         {
             recoveryMessage = "Recovered session metadata from an interrupted save.";
 
             return temporary!;
         }
 
-        if (TryRead(backupPath, directory, out var backup, out _))
+        if (TryRead(path + ".bak", directory, out var backup, out _))
         {
             recoveryMessage = "Recovered session metadata from backup.";
 
@@ -138,10 +150,6 @@ public sealed class SessionMetadataService
         {
             string json = File.ReadAllText(path);
 
-            using var document = JsonDocument.Parse(json);
-
-            ValidateRequiredProperties(document.RootElement);
-
             var result = JsonSerializer.Deserialize<RecordingSessionMetadata>(
                 json, JsonOptions);
 
@@ -165,23 +173,6 @@ public sealed class SessionMetadataService
             error = ex;
 
             return false;
-        }
-    }
-
-    // Prevent incomplete JSON objects from receiving default values
-
-    private static void ValidateRequiredProperties(JsonElement root)
-    {
-        if (root.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("Invalid metadata structure.");
-
-        if (!root.TryGetProperty("Id", out _) ||
-            !root.TryGetProperty("SampleRate", out _) ||
-            !root.TryGetProperty("Channels", out _) ||
-            !root.TryGetProperty("BitsPerSample", out _) ||
-            !root.TryGetProperty("FrameCount", out _))
-        {
-            throw new InvalidDataException("Required recording metadata is missing.");
         }
     }
 

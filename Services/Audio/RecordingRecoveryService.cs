@@ -10,15 +10,10 @@ public sealed class RecordingRecoveryService
         if (session.IsDemo)
             return null;
 
-        if (!File.Exists(session.AudioPath))
-        {
-            if (!session.RequiresRecovery && session.FrameCount == 0)
-                return null;
-
-            return CreateFailure(
-                session,
-                "The recording audio file is missing.");
-        }
+        string path = session.AudioPath;
+        // Blank tabs normally have no PCM file. Avoid throwing on every startup.
+        if (!session.RequiresRecovery && session.FrameCount == 0 && !File.Exists(path))
+            return null;
 
         if (session.BitsPerSample != 32)
         {
@@ -35,13 +30,8 @@ public sealed class RecordingRecoveryService
 
             // Reject files currently being written by another process.
 
-            using var stream = new FileStream(
-                session.AudioPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read);
-
-            long fileSize = stream.Length;
+            using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            long fileSize = RandomAccess.GetLength(handle);
 
             long actualFrames = format.GetFramesFromBytes(fileSize);
 
@@ -123,6 +113,11 @@ public sealed class RecordingRecoveryService
 
                 Message = message
             };
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            if (!session.RequiresRecovery && session.FrameCount == 0) return null;
+            return CreateFailure(session, "The recording audio file is missing.");
         }
         catch (Exception ex) when (
             ex is IOException ||
